@@ -204,6 +204,9 @@ build_info:
   git_revision: ${exec:git rev-parse HEAD}
 ```
 
+_Note: Because it runs arbitrary shell commands, `exec` is not registered by default. A project that
+needs it must opt in. See [Registering Resolvers](#registering-resolvers)._
+
 #### import
 
 Imports a symbol from a Python package.
@@ -244,6 +247,22 @@ options:
 However, the expression `${options.currency:usd}` will be parsed as passing the `usd` parameter to the
 `options.currency` resolver. To retrieve this value, `${select:"options.currency:usd"}` can be used
 instead.
+
+#### Registering Resolvers
+
+The `decode`, `env`, `import`, `keys` and `select` resolvers are registered automatically. A project
+can register its own resolvers, or opt into ones that are not enabled by default, with
+`register_resolver`:
+
+```python
+from strataconf import exec_resolver, register_resolver
+
+register_resolver("exec", exec_resolver)             # opt into the built-in exec resolver
+register_resolver("slugify", my_slugify_function)    # register a custom resolver
+```
+
+A resolver can be removed again with `unregister_resolver("exec")`. Resolvers are registered globally
+with OmegaConf, so registering one makes it available to every configuration in the process.
 
 ## Defaults & Overrides
 
