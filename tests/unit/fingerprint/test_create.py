@@ -1,8 +1,13 @@
 from dataclasses import dataclass, field
 
 import pytest
-from fixtures.types import GenerateConfig
 
+from fixtures.types import (
+    FileCodeQualityMetrics,
+    FileHalsteadMetrics,
+    GenerateConfig,
+    HalsteadMetrics,
+)
 from strataconf import Config
 from strataconf.fingerprint.create import (
     _fingerprint_by_method,
@@ -10,11 +15,6 @@ from strataconf.fingerprint.create import (
     _non_default_attributes,
     _parse_fingerprint_method,
     create_fingerprint,
-)
-from fixtures.types import (
-    FileCodeQualityMetrics,
-    FileHalsteadMetrics,
-    HalsteadMetrics,
 )
 from strataconf.utils.format import generate_hash
 

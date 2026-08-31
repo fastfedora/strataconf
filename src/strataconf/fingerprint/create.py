@@ -5,10 +5,10 @@ from typing import Any, Literal, cast
 
 from pydantic import BaseModel
 
-from ._transforms import FingerprintTransform, apply_transform
 from ..config import Config
 from ..utils.format import generate_hash
 from ..utils.typing.get_literal_args import get_literal_args
+from ._transforms import FingerprintTransform, apply_transform
 
 type CollectionType = Literal["list", "dict"]
 type FingerprintMethod = Literal["value", "set-attrs-dict", "hash", "none"]

@@ -1,5 +1,6 @@
+from dataclasses import MISSING, fields, is_dataclass
 from typing import Any
-from dataclasses import fields, is_dataclass, MISSING
+
 from omegaconf import DictConfig, OmegaConf
 
 

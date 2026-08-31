@@ -3,7 +3,6 @@ from typing import Any, Literal
 
 from packaging.version import Version
 
-
 # Named transforms that can be piped onto a fingerprint method, e.g., `value|minor_version`.
 type FingerprintTransform = Literal["major_version", "minor_version", "release_version"]
 

@@ -1,3 +1,5 @@
+from .ensure_extension import ensure_extension
+from .normalize_path import normalize_path
 from .resources import (
     ResourcePath,
     find_resource,
@@ -6,8 +8,6 @@ from .resources import (
     resolve_resource_path,
     resource,
 )
-from .ensure_extension import ensure_extension
-from .normalize_path import normalize_path
 from .to_path import to_path
 
 __all__ = [

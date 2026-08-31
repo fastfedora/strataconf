@@ -10,7 +10,6 @@ from omegaconf import OmegaConf
 from strataconf.args_parser import ConfigArgsParser
 from strataconf.config import Config
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

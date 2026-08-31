@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 type ResourcePath = str | Path
 """
 A resource path is a path to a resource in the filesystem or a package.

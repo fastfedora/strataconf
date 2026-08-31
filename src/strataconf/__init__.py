@@ -22,6 +22,8 @@ strataconf was extracted from the configuration system of refactor-arena as a st
 dependency-light library.
 """
 
+# The re-exports below are ordered to present the public API (Config first), not alphabetically.
+# ruff: noqa: I001
 from importlib.metadata import version
 
 from .config import Config

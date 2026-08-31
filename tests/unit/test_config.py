@@ -1,9 +1,9 @@
-from strataconf import Config
 from fixtures.types import (
     CodeQualityMetrics,
     CyclomaticComplexityMetrics,
     HalsteadMetrics,
 )
+from strataconf import Config
 
 # Real importable symbols are used as construction targets, since `_target_` paths are resolved
 # with a genuine module import and the test module is not importable as a package.
