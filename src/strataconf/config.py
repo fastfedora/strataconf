@@ -382,7 +382,7 @@ class Config:
             The resolved resource path.
         """
         # Package paths and absolute file paths are already fully resolved
-        if include.startswith("package:") or include.startswith("/"):
+        if include.startswith(("package:", "/")):
             return include
 
         parent_path = parent_resource_path(self._resolve_resource_path(parent_path))
