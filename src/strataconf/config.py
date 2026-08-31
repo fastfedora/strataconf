@@ -5,9 +5,8 @@ from typing import Any, cast, get_type_hints
 
 from omegaconf import DictConfig, OmegaConf, Resolver
 from omegaconf.resolvers import oc
-from pydash import set_
 
-from .utils.collections import is_element_sequence, omit
+from .utils.collections import is_element_sequence, omit, set_by_path
 from .utils.filesystem import (
     ResourcePath,
     ensure_extension,
@@ -234,7 +233,7 @@ class Config:
                 used_value = OmegaConf.to_object(value)
             else:
                 used_value = value
-            set_(self._used_values, path, used_value)
+            set_by_path(self._used_values, path, used_value)
 
         if instantiate:
             value = self._construct(value)

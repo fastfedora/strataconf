@@ -1,6 +1,5 @@
-from pydash import set_
-
 from ...config import Config
+from ..collections import set_by_path
 
 
 def confirmed_by_user(
@@ -38,7 +37,7 @@ def confirmed_by_user(
     response = input(message).strip() or default
 
     if config and config_path and always_value and response == always_value:
-        config.add_overrides(set_({}, config_path, True))
+        config.add_overrides(set_by_path({}, config_path, True))
         return True
 
     if len(confirmation_value) == 1:
