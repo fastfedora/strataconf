@@ -409,7 +409,7 @@ class Config:
         elif isinstance(object, DictConfig):
             return object
         else:
-            raise ValueError(f"Invalid object type: {type(object)}")
+            raise TypeError(f"Invalid object type: {type(object)}")
 
     def _merge_dict_configs(self, *configs: DictConfig) -> DictConfig:
         """
