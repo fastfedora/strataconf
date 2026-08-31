@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from ..config import Config
 from ..utils.format import generate_hash
-from ..utils.typing.get_literal_args import get_literal_args
+from ..utils.typing import get_literal_args
 from ._transforms import FingerprintTransform, apply_transform
 
 type CollectionType = Literal["list", "dict"]

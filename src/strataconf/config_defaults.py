@@ -3,7 +3,7 @@ from collections.abc import Callable, Mapping
 from functools import wraps
 from typing import Any, get_type_hints
 
-from .utils.typing.to_type import to_type
+from .utils.typing import to_type
 
 
 def config_defaults[T](

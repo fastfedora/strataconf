@@ -6,7 +6,7 @@ from typing import Any, cast, get_type_hints
 from omegaconf import DictConfig, OmegaConf, Resolver
 from omegaconf.resolvers import oc
 
-from .resolvers.exec import exec_resolver
+from .resolvers import exec_resolver
 from .utils.collections import is_element_sequence, omit, set_by_path
 from .utils.filesystem import (
     ResourcePath,
@@ -17,7 +17,7 @@ from .utils.filesystem import (
     resource,
 )
 from .utils.imports import import_symbol
-from .utils.typing.to_type import to_type
+from .utils.typing import to_type
 
 NO_KEY_SENTINEL = object()
 

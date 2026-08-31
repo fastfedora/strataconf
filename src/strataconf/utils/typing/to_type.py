@@ -4,7 +4,7 @@ from typing import Any, Union, cast, get_args, get_origin, overload
 
 from pydantic import BaseModel
 
-from ..collections.is_element_sequence import is_element_sequence
+from ..collections import is_element_sequence
 from ._structure import structure
 
 # TODO: If we ever make Python 3.14 the minimum required version, switch to using TypeForm using
