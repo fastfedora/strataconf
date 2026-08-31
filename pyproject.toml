@@ -1,0 +1,78 @@
+[project]
+name = "strataconf"
+description = "A layered configuration library based on OmegaConf with nested includes, _target_ instantiation, YAML-based argparse definitions and fingerprinting"
+readme = "README.md"
+authors = [
+    { name = "Trevor Lohrbeer", email = "trevor@fastfedora.com" },
+]
+license = { text = "MIT" }
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dynamic = ["version"]
+dependencies = [
+    "cattrs>=26.1.0",
+    "omegaconf~=2.3.0",
+    "packaging>=24.0",
+    "pydantic~=2.12",
+    "pydash~=8.0",
+]
+classifiers = [
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: English",
+    "Programming Language :: Python :: 3",
+    "Typing :: Typed",
+    "Operating System :: OS Independent",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pyright>=1.1.409",
+    "ruff>=0.15.12",
+]
+doc = [
+    "pdoc",
+]
+
+[project.urls]
+GitHub = "https://github.com/fastfedora/strataconf"
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/strataconf"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+include = ["src/strataconf"]
+exclude = [
+    "**/__pycache__",
+    "**/.*",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+include = [
+    "src/strataconf/**/*.py",
+    "tests/**/*.py",
+]
+
+[tool.ruff.lint]
+# Explicit rule set (not `extend-select`) so it doesn't drift with ruff's evolving defaults.
+# This is ruff's pre-0.16 default (E4, E7, E9, F) plus flake8-bugbear (B) and pyupgrade (UP).
+select = ["E4", "E7", "E9", "F", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
