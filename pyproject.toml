@@ -66,8 +66,9 @@ include = [
 
 [tool.ruff.lint]
 # Explicit rule set (not `extend-select`) so it doesn't drift with ruff's evolving defaults.
-# ruff's pre-0.16 default (E4, E7, E9, F) plus flake8-bugbear (B), pyupgrade (UP), and isort (I).
-select = ["E4", "E7", "E9", "F", "B", "UP", "I"]
+# ruff's pre-0.16 default (E4, E7, E9, F) plus flake8-bugbear (B), pyupgrade (UP), isort (I), and
+# flake8-simplify (SIM).
+select = ["E4", "E7", "E9", "F", "B", "UP", "I", "SIM"]
 
 [tool.ruff.lint.isort]
 # `fixtures` is the test-support package under tests/; treat it as first-party so test imports

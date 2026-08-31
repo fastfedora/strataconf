@@ -50,7 +50,6 @@ def _is_auto_confirmed(config: Config | None, config_path: str | None) -> bool:
     if config is None:
         return False
 
-    if config.get("config.auto_confirm") or (config_path and config.get(config_path)):
-        return True
+    confirmed = config.get("config.auto_confirm") or (config_path and config.get(config_path))
 
-    return False
+    return bool(confirmed)

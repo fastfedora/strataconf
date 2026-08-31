@@ -45,10 +45,8 @@ def to_type(value: Any, target_type: TypeExpression) -> Any:
     # Only check isinstance for concrete types (not parameterized generics). isinstance() doesn't
     # work with generics like list[int] or Sequence[str]
     origin = get_origin(target_type)
-    if origin is None and not get_args(target_type):
-        # It's a concrete type, so isinstance() will work
-        if isinstance(value, target_type):
-            return value
+    if origin is None and not get_args(target_type) and isinstance(value, target_type):
+        return value
 
     # If type is `Optional[T]` or `T | None`, unwrap it to get the underlying type
     unwrapped_type = _maybe_unwrap_optional(target_type)

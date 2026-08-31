@@ -141,9 +141,8 @@ class ConfigArgsParser:
         # `refactor-arena --flag` behaves like `refactor-arena eval --flag`. Skip injection
         # if the user is requesting the top-level help.
         if not is_top_level_help:
-            if not argv or argv[0].startswith("-"):
-                if default_command:
-                    argv = [default_command] + argv
+            if (not argv or argv[0].startswith("-")) and default_command:
+                argv = [default_command] + argv
             argv = self._inject_default_subcommand(argv, commands)
 
         parser = self._build_parser(self._spec)
@@ -339,9 +338,9 @@ class ConfigArgsParser:
         """Adds a single argument definition to an `ArgumentParser`."""
         arg_type = self._get_type(arg_spec.get("type", str))
         arg_help = arg_spec.get("help", f"{arg_name} argument")
-        arg_default = arg_spec.get("default", None)
-        arg_choices = arg_spec.get("choices", None)
-        arg_action = arg_spec.get("action", None)
+        arg_default = arg_spec.get("default")
+        arg_choices = arg_spec.get("choices")
+        arg_action = arg_spec.get("action")
         arg_required = arg_spec.get("required", False)
 
         kwargs: dict = {"help": arg_help}

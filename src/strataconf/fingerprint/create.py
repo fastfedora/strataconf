@@ -105,10 +105,7 @@ def create_fingerprint(
         A dictionary representing the fingerprint, matching the structure of the fingerprint
         specification but with leaf values replaced by their fingerprint values from the config.
     """
-    if isinstance(spec, str):
-        resolved_spec = config.get(spec, native_objects=True)
-    else:
-        resolved_spec = spec
+    resolved_spec = config.get(spec, native_objects=True) if isinstance(spec, str) else spec
 
     if not isinstance(resolved_spec, Mapping):
         raise ValueError(f"Fingerprint specification is not a dictionary: {resolved_spec}")
