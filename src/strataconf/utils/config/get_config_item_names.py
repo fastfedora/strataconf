@@ -6,7 +6,7 @@ from ..collections import to_list
 from ..eval import safe_eval
 
 
-def resolve_active_items(config: Config, list_key: str) -> list[str]:
+def get_config_item_names(config: Config, list_key: str) -> list[str]:
     """
     Return a list of active item names based on the `list` and `include-if` keys under the path at
     `list_key` in the config. The `list` key is a comma-separated list or list-like object of item

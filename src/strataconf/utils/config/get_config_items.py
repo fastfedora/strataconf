@@ -1,7 +1,7 @@
 from typing import Any
 
 from ...config import Config
-from .resolve_active_items import resolve_active_items
+from .get_config_item_names import get_config_item_names
 
 
 def get_config_items(
@@ -37,7 +37,7 @@ def get_config_items(
       This will return `[{ "name": "always" }]` if `config.flags.enabled` is `False` and
       `[{ "name": "always" }, { "name": "conditional" }]` if `config.flags.enabled` is `True`.
     """
-    active_items = resolve_active_items(config, list_key)
+    active_items = get_config_item_names(config, list_key)
 
     options_prefix = options_key or f"{list_key}.options"
     resolved_items: list[Any] = []
