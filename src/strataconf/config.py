@@ -3,10 +3,10 @@ from collections.abc import Callable, Mapping, MutableMapping
 from pathlib import Path
 from typing import Any, cast, get_type_hints
 
-from omegaconf import DictConfig, OmegaConf, Resolver
+from omegaconf import DictConfig, OmegaConf
 from omegaconf.resolvers import oc
 
-from .resolvers import exec_resolver
+from .resolvers import register_resolver
 from .utils.collections import is_element_sequence, omit, set_by_path
 from .utils.filesystem import (
     ResourcePath,
@@ -22,24 +22,13 @@ from .utils.typing import to_type
 NO_KEY_SENTINEL = object()
 
 
-def register_resolver(name: str, resolver_func: Resolver) -> None:
-    """
-    Register a resolver function if one with the same name is not already registered.
-
-    Args:
-        name: The name of the resolver to register.
-        resolver_func: The function to use as the resolver.
-    """
-    if not OmegaConf.has_resolver(name):
-        OmegaConf.register_new_resolver(name, resolver_func)
-
-
-# Register common resolvers without prefix
+# Register the default resolvers without a namespace prefix. `exec` is intentionally excluded — it
+# runs arbitrary shell commands, so consumers that need it must register it explicitly with the
+# exported `exec_resolver` (e.g., `register_resolver("exec", exec_resolver)`).
 register_resolver("env", oc.env)
 register_resolver("decode", oc.decode)
 register_resolver("select", oc.select)
 register_resolver("keys", oc.dict.keys)
-register_resolver("exec", exec_resolver)
 register_resolver("import", import_symbol)
 
 
