@@ -1,0 +1,4 @@
+includes:
+  - ../defaults.yaml
+setting:
+  name: sample-scenario
