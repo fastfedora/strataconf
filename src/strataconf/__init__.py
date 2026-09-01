@@ -30,7 +30,7 @@ from .config import Config
 from .args_parser import ConfigArgsParser
 from .field_parser import ConfigFieldParser
 from .config_defaults import config_defaults
-from .resolvers import exec_resolver, register_resolver, unregister_resolver
+from .resolvers import clear_resolver, exec_resolver, register_resolver
 from .fingerprint import create_fingerprint, current_fingerprint
 from .utils.config import get_config_item_names, get_config_items
 from .utils.ui import confirmed_by_user
@@ -42,6 +42,7 @@ __all__ = [
     "ConfigArgsParser",
     "ConfigFieldParser",
     "__version__",
+    "clear_resolver",
     "config_defaults",
     "confirmed_by_user",
     "create_fingerprint",
@@ -50,5 +51,4 @@ __all__ = [
     "get_config_item_names",
     "get_config_items",
     "register_resolver",
-    "unregister_resolver",
 ]

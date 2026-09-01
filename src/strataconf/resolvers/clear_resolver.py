@@ -1,9 +1,9 @@
 from omegaconf import OmegaConf
 
 
-def unregister_resolver(name: str) -> bool:
+def clear_resolver(name: str) -> bool:
     """
-    Unregister a previously registered resolver.
+    Clear a previously registered resolver.
 
     Like registration, this affects the global OmegaConf resolver registry for the whole process.
 
