@@ -31,7 +31,10 @@ dev = [
     "ruff>=0.15.12",
 ]
 doc = [
-    "pdoc",
+    "griffe>=1.15.0",
+    "markdown>=3.10",
+    "panflute>=2.3.1",
+    "quarto-cli>=1.8.26",
 ]
 
 [project.urls]
@@ -46,6 +49,10 @@ source = "vcs"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/strataconf"]
+
+[tool.quarto]
+project-dir = "docs"
+output-dir = "docs/_site"
 
 [tool.pyright]
 venvPath = "."
