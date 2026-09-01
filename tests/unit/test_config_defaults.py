@@ -19,11 +19,11 @@ def make_config(values: dict) -> Config:
 
 
 class TestConfigDefaultsValidation:
-    def test_missing_config_param_raises_at_decoration(self):
-        with pytest.raises(ValueError, match="must have a 'config' parameter"):
+    def test_missing_config_source_raises_at_decoration(self):
+        with pytest.raises(ValueError, match="argument or declare a `config` parameter"):
 
             @config_defaults("some.path")
-            def no_config_param(value: int = 1) -> int:
+            def no_config_source(value: int = 1) -> int:
                 return value
 
 
@@ -98,3 +98,23 @@ class TestConfigDefaults:
             return name
 
         assert func(config=config) == "LOWER"
+
+
+class TestConfigDefaultsFromDecoratorArgument:
+    def test_config_instance_fills_function_without_config_param(self):
+        config = make_config({"section": {"name": "from-config", "count": 5}})
+
+        @config_defaults("section", config)
+        def func(name: str = "default", count: int = 0) -> tuple:
+            return (name, count)
+
+        assert func() == ("from-config", 5)
+
+    def test_callable_provider_is_resolved_on_each_call(self):
+        config = make_config({"section": {"name": "from-provider"}})
+
+        @config_defaults("section", lambda: config)
+        def func(name: str = "default") -> str:
+            return name
+
+        assert func() == "from-provider"

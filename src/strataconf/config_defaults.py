@@ -3,21 +3,31 @@ from collections.abc import Callable, Mapping
 from functools import wraps
 from typing import Any, get_type_hints
 
+from .config import Config
 from .utils.typing import to_type
 
 
 def config_defaults[T](
     config_path: str,
+    config: Config | Callable[[], Config] | None = None,
+    *,
     transformers: dict[str, Callable[[Any], Any]] | None = None,
 ) -> Callable[[Callable[..., T]], Callable[..., T]]:
     """
-    Decorator that fills the values for parameters that are not passed with the defaults from
-    config. Parameters that are passed as None are not filled with the defaults. If a complex type
-    is defined for a parameter and the config value is a mapping, the type is instantiated using
-    that mapping.
+    Decorator that fills the values for parameters that are not passed with the defaults from config.
+
+    The configuration is taken from the `config` argument when provided, which can be either a
+    `Config` instance or a zero-argument callable that returns one (resolved on each call). When
+    `config` is not provided, it is read from the decorated function's `config` parameter instead,
+    which must then be present.
+
+    Parameters that are passed as None are not filled with the defaults. If a complex type is defined
+    for a parameter and the config value is a mapping, the type is instantiated using that mapping.
 
     Args:
-        config_path: Path in config to get defaults from
+        config_path: Path in config to get defaults from.
+        config: The configuration to read defaults from, or a callable returning it. When omitted,
+            the decorated function must declare a `config` parameter that supplies it at call time.
         transformers: Optional dict mapping param names to transformation functions that take the
             config value and return the transformed value.
     """
@@ -26,10 +36,10 @@ def config_defaults[T](
         type_hints = get_type_hints(function)
         signature = inspect.signature(function)
 
-        if "config" not in signature.parameters:
+        if config is None and "config" not in signature.parameters:
             raise ValueError(
-                f"Function {function.__name__} decorated with @config_defaults "
-                f"must have a 'config' parameter"
+                f"Function {function.__name__} decorated with @config_defaults must be passed a "
+                f"`config` argument or declare a `config` parameter"
             )
 
         @wraps(function)
@@ -37,11 +47,15 @@ def config_defaults[T](
             bound = signature.bind(*args, **kwargs)
             # DON'T apply defaults yet - we need to know what was actually passed
 
-            config = bound.arguments.get("config")
-            if config is None:
+            if config is not None:
+                active_config = config() if callable(config) else config
+            else:
+                active_config = bound.arguments.get("config")
+
+            if active_config is None:
                 return function(*args, **kwargs)
 
-            config_section = config.get(config_path)
+            config_section = active_config.get(config_path)
             if not config_section:
                 return function(*args, **kwargs)
 
