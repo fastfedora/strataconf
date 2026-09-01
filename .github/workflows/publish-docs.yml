@@ -4,8 +4,9 @@ on:
   push:
     branches: [ main ]
     paths:
+      - 'docs/**'
       - 'src/**'
-      - 'README.md'
+      - 'scripts/gen_quarto_api.py'
       - '.github/workflows/publish-docs.yml'
   workflow_dispatch:
 
@@ -24,12 +25,14 @@ jobs:
         run: uv python install 3.12
       - name: Install dependencies
         run: uv sync --no-dev --group doc
-      - name: Build site (pdoc)
-        run: uv run pdoc strataconf -o site
+      - name: Generate API reference pages
+        run: PYTHONPATH=src uv run python scripts/gen_quarto_api.py
+      - name: Render site (Quarto)
+        run: uv run --group doc quarto render docs
       - name: Publish to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: site
+          publish_dir: docs/_site
           publish_branch: gh-pages
           force_orphan: true
