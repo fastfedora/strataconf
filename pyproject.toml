@@ -57,6 +57,7 @@ output-dir = "docs/_site"
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
+pythonVersion = "3.12"
 include = ["src/strataconf"]
 exclude = [
     "**/__pycache__",
