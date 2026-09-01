@@ -1,0 +1,91 @@
+project:
+  type: website
+  pre-render:
+    - reference/filter/sidebar.py
+  post-render:
+    - scripts/post-render.sh
+
+metadata-files:
+  - reference/_sidebar.yml
+
+filters:
+  - at: pre-quarto
+    path: reference/filter/interlink.lua
+  # Expand ```api fenced blocks (panflute JSON filter).
+  - at: post-ast
+    type: json
+    path: reference/filter/filter.py
+
+website:
+  title: "strataconf"
+  description: "A layered configuration library based on OmegaConf with nested includes, _target_ instantiation, YAML-based argparse definitions and fingerprinting"
+  bread-crumbs: true
+  page-navigation: true
+  search: true
+  repo-url: https://github.com/fastfedora/strataconf
+  repo-actions: [issue]
+
+  navbar:
+    left:
+      - text: User Guide
+        file: index.qmd
+      - text: Reference
+        file: reference/index.qmd
+    right:
+      - icon: github
+        href: https://github.com/fastfedora/strataconf
+
+  sidebar:
+     - title: Guide
+       style: docked
+       contents:
+        - section: "Getting Started"
+          contents:
+            - text: Welcome
+              file: index.qmd
+        - section: "Configuration Basics"
+          contents:
+            - text: Basic Structure
+              file: guide/basics/structure.qmd
+            - text: Includes
+              file: guide/basics/includes.qmd
+            - text: Expressions
+              file: guide/basics/expressions.qmd
+            - text: Resolvers
+              file: guide/basics/resolvers.qmd
+            - text: Defaults & Overrides
+              file: guide/basics/defaults-overrides.qmd
+        - section: "Features"
+          contents:
+            - text: Object Instantiation
+              file: guide/features/object-instantiation.qmd
+            - text: CLI Argument Parsing
+              file: guide/features/cli-argument-parsing.qmd
+            - text: Class Field Defaults
+              file: guide/features/class-field-defaults.qmd
+            - text: Defaults Decorator
+              file: guide/features/defaults-decorator.qmd
+            - text: Usage Tracking
+              file: guide/features/usage-tracking.qmd
+            - text: Fingerprinting
+              file: guide/features/fingerprinting.qmd
+        - section: "Programmatic API"
+          contents:
+            - text: Programmatic Usage
+              file: guide/programmatic-usage.qmd
+
+format:
+  html:
+    theme: [theme-font.scss, cosmo, theme.scss]
+    toc: true
+    smooth-scroll: true
+    code-copy: true
+    link-external-newwindow: true
+
+# Make reference pages a sidebar collection
+collections:
+  reference:
+    categories: false
+
+execute:
+  freeze: auto

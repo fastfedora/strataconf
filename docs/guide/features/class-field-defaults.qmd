@@ -1,0 +1,18 @@
+---
+title: Class Field Defaults
+---
+
+The configuration system supports parsing the field defaults from
+[dataclasses](https://docs.python.org/3/library/dataclasses.html) and
+[Pydantic models](https://pydantic.dev/docs/validation/latest/concepts/models/).
+
+Extract the field defaults of a dataclass or Pydantic model into a `DictConfig` with
+`ConfigFieldParser`. The result is a plain config that can be added as a defaults layer:
+
+```python
+field_defaults = ConfigFieldParser.parse(MySettings, key="setting")
+config.add_defaults(field_defaults)
+```
+
+This allows programmatic defaults to be merged into the configuration system so they can be
+referenced and/or overridden.
