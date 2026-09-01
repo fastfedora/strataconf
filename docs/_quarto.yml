@@ -17,7 +17,7 @@ filters:
     path: reference/filter/filter.py
 
 website:
-  title: "strataconf"
+  title: "StrataConf"
   description: "A layered configuration library based on OmegaConf with nested includes, _target_ instantiation, YAML-based argparse definitions and fingerprinting"
   bread-crumbs: true
   page-navigation: true

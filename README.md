@@ -1,6 +1,6 @@
-# strataconf
+# StrataConf
 
-A layered configuration library for Python. `strataconf` merges configuration from three layers:
+A layered configuration library for Python. StrataConf merges configuration from three layers:
 defaults, configs and overrides. Each layer can have multiple sources with all sources and layers
 being maintained independently.
 

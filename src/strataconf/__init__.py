@@ -1,5 +1,5 @@
 """
-strataconf is a layered configuration library for Python.
+StrataConf is a layered configuration library for Python.
 
 It merges configuration from three layers — defaults < configs < overrides — and adds file and
 package includes, `${...}` interpolation with resolvers, `_target_` object instantiation with typed
@@ -18,7 +18,7 @@ Construct a `Config`, load one or more layers, then read merged, interpolated va
 
     port = config.get("server.port")
 
-strataconf was extracted from the configuration system of refactor-arena as a standalone,
+StrataConf was extracted from the configuration system of refactor-arena as a standalone,
 dependency-light library.
 """
 
