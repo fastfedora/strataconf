@@ -7,7 +7,8 @@ Usage:
   PYTHONPATH=src uv run python scripts/gen_quarto_api.py
 
 The reference documents ONLY strataconf's public API, as exactly two pages: the ``strataconf``
-package (its ``__all__`` re-exports) and the ``strataconf.utils`` package (its ``__all__``).
+package (its ``__all__`` re-exports) and the ``strataconf.utils`` package (its ``__all__``). The
+reference landing page (``docs/reference/index.qmd``) is maintained by hand, not generated here.
 """
 from __future__ import annotations
 
@@ -21,12 +22,6 @@ PAGES = [
     ("strataconf.qmd", "strataconf", "strataconf"),
     ("utils.qmd", "strataconf.utils", "strataconf.utils"),
 ]
-
-# Descriptions for the reference landing page.
-PAGE_DESCRIPTIONS = {
-    "strataconf": "The public API: Config, parsers, resolvers, fingerprinting and helpers",
-    "strataconf.utils": "Public utility helpers (imports, typing, filesystem resources)",
-}
 
 TEMPLATE = """---
 title: {title}
@@ -47,28 +42,6 @@ def main() -> None:
     for filename, title, package in PAGES:
         content = TEMPLATE.format(title=title, package=package)
         (OUT_DIR / filename).write_text(content, encoding="utf-8")
-
-    _write_index_page()
-
-
-def _write_index_page() -> None:
-    """Create the reference landing page listing the two public-API pages."""
-    index_lines = [
-        "---",
-        "title: Reference",
-        "---",
-        "",
-        "The reference documents strataconf's public API.",
-        "",
-        "| Module | Description |",
-        "| ------ | ----------- |",
-    ]
-
-    for filename, title, _package in PAGES:
-        description = PAGE_DESCRIPTIONS.get(title, "")
-        index_lines.append(f"| [{title}]({filename}) | {description} |")
-
-    (OUT_DIR / "index.qmd").write_text("\n".join(index_lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
