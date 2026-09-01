@@ -1,0 +1,8 @@
+---
+title: Reference
+---
+
+| Module | Description |
+| ------ | ----------- |
+| [strataconf](strataconf.qmd) | Config, parsers, decorators, resolvers, fingerprinting and helpers |
+| [strataconf.utils](utils.qmd) | Utilities for imports, type coercion and filesystem resources |
