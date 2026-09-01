@@ -16,6 +16,7 @@ dependencies = [
     "pydantic~=2.12",
 ]
 classifiers = [
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Natural Language :: English",
@@ -38,6 +39,7 @@ doc = [
 ]
 
 [project.urls]
+Documentation = "https://fastfedora.github.io/strataconf/"
 GitHub = "https://github.com/fastfedora/strataconf"
 
 [build-system]
