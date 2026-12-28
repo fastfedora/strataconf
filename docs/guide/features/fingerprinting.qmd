@@ -77,11 +77,16 @@ constructed, thus avoiding circular dependencies.
 ## Transforms
 
 Values can be transformed before being encoded using the form `method|transform` (e.g.,
-`value|minor_version`, `dict[value|major_version]`). If a value is a sequence, the transform will be
-applied to every element in the sequence; if the value is a mapping, the transform will be applied
-to the value of each entry in the mapping.
+`value|minor_version`, `dict[value|major_version]`, `hash|exclude(mode)`).
 
-Values can be transformed using one of the following transforms:
+### Version Transforms
+
+Version transforms can be used to truncate a version string so that non-breaking releases do not
+change the fingerprint. If a value is a sequence, the transform will be applied to every element in
+the sequence; if the value is a mapping, the transform will be applied to the value of each entry in
+the mapping.
+
+Version transforms include:
 
 - `release_version` \
   The release segments only, dropping any pre-release, dev or local metadata
@@ -94,8 +99,62 @@ Values can be transformed using one of the following transforms:
   The `major` prefix (`16.0.0` → `16`).  This raises a `ValueError` for `0.x`
    versions, since every `0.x` release would collapse to `0` and match unrelated releases.
 
-Version transforms can be used to truncate a version string so that non-breaking releases do not
-change the fingerprint.
+### Exclude Transforms
+
+Exclude transforms drop keys from a mapping, so that settings which should not affect the
+fingerprint can stay in the configuration. Multiple keys are separated by commas (e.g.,
+`exclude(mode, verbose)`).
+
+Exclude transforms include:
+
+- `exclude(key, ...)` \
+  Drop the keys from the top level of the mapping only.
+
+- `exclude_recursive(key, ...)` \
+  Drop the keys from every level, including in mappings inside lists.
+
+For instance, this spec ignores the `mode` setting of each scorer, as well as any `mode` setting
+nested within the tools:
+
+```yaml
+config:
+  fingerprint:
+    scorers: config:dict[hash|exclude(mode)]
+    tools: config:hash|exclude_recursive(mode)
+```
+
+The top level is the top of whatever value the transform is given. Inside `dict[...]`, that is the
+value of each entry, not the mapping that contains the entries. For this configuration:
+
+```yaml
+options:
+  a:
+    x: 1
+  b:
+    a: 2
+    y: 3
+```
+
+Each spec for `options` gives this result:
+
+```yaml
+# value|exclude(a)
+options: {b: {a: 2, y: 3}}
+
+# value|exclude_recursive(a)
+options: {b: {y: 3}}
+
+# dict[value|exclude(a)] or dict[value|exclude_recursive(a)]
+options: {a: {x: 1}, b: {y: 3}}
+```
+
+Keys that are not present are ignored. Neither transform looks inside instantiated objects; use the
+`config:` prefix or `set-attrs-dict` to fingerprint these as mappings instead.
+
+::: {.callout-warning}
+Use `exclude` unless the key is nested. `exclude_recursive` drops **every** key with a matching
+name, so a nested setting added later with the same name will be ignored too.
+:::
 
 ## Named Fingerprints
 
