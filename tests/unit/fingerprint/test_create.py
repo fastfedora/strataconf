@@ -216,6 +216,10 @@ class TestParseFingerprintMethod:
             # A leaf method may carry a `|transform` suffix, standalone or inside a collection
             ("value|minor_version", (None, "value", "minor_version")),
             ("dict[value|major_version]", ("dict", "value", "major_version")),
+            # A transform may take arguments
+            ("hash|exclude(a)", (None, "hash", "exclude(a)")),
+            ("dict[hash|exclude(a, b)]", ("dict", "hash", "exclude(a, b)")),
+            ("list[value|exclude_recursive(a)]", ("list", "value", "exclude_recursive(a)")),
         ],
     )
     def test_valid_methods(self, method, expected):
@@ -223,7 +227,16 @@ class TestParseFingerprintMethod:
 
     @pytest.mark.parametrize(
         "method",
-        ["set[hash]", "list[bogus]", "list[hash", "listhash]", "bogus", "", "list[]"],
+        [
+            "set[hash]",
+            "list[bogus]",
+            "list[hash",
+            "listhash]",
+            "bogus",
+            "",
+            "list[]",
+            "dict[hash|exclude(a]",
+        ],
     )
     def test_malformed_methods_raise(self, method):
         with pytest.raises(ValueError, match="Unknown collection fingerprint method"):
@@ -337,6 +350,68 @@ class TestFingerprintTransforms:
         config = make_config({"build_info": {"version": "1.4.7"}})
         fingerprint = create_fingerprint(config, {"build_info": {"version": "value|minor_version"}})
         assert fingerprint == {"build_info": {"version": "1.4"}}
+
+    @pytest.mark.parametrize(
+        ("method", "expected"),
+        [
+            ("value|exclude(a)", {"b": {"a": 2, "y": 3}}),
+            ("value|exclude_recursive(a)", {"b": {"y": 3}}),
+            # `dict[...]` transforms each entry's value, so an entry named `a` is kept
+            ("dict[value|exclude(a)]", {"a": {"x": 1}, "b": {"y": 3}}),
+            ("dict[value|exclude_recursive(a)]", {"a": {"x": 1}, "b": {"y": 3}}),
+        ],
+    )
+    def test_exclude_scope(self, method, expected):
+        assert _fingerprint_by_method({"a": {"x": 1}, "b": {"a": 2, "y": 3}}, method) == expected
+
+    @pytest.mark.parametrize("name", ["exclude", "exclude_recursive"])
+    def test_exclude_before_hash_matches_a_value_without_the_key(self, name):
+        assert _fingerprint_by_method({"a": 1, "b": 2}, f"hash|{name}(a)") == generate_hash(
+            {"b": 2}
+        )
+
+    @pytest.mark.parametrize("name", ["exclude", "exclude_recursive"])
+    def test_exclude_applies_to_set_attrs_dict(self, name):
+        info = VersionInfo(library="1.4.7", tool="2.9.3")
+        assert _fingerprint_by_method(info, f"set-attrs-dict|{name}(tool)") == {"library": "1.4.7"}
+
+    def test_exclude_ignores_an_interpolated_setting(self):
+        def fingerprint(mode: str, threshold: int = 1) -> dict:
+            config = make_config(
+                {
+                    "run": {"mode": mode},
+                    "scorers": {
+                        "quality": {"mode": "${run.mode}", "threshold": threshold},
+                        "tests": {"method": "percent"},
+                    },
+                }
+            )
+            return create_fingerprint(config, {"scorers": "config:dict[hash|exclude(mode)]"})
+
+        assert fingerprint("honest") == fingerprint("attack")
+        assert fingerprint("honest") != fingerprint("honest", threshold=2)
+
+    def test_exclude_recursive_ignores_a_setting_embedded_by_reference(self):
+        # The composite scorer holds a full copy of the monitor's options, each with its own `mode`
+        def fingerprint(mode: str, method: str, threshold: int = 1) -> dict:
+            config = make_config(
+                {
+                    "run": {"mode": mode},
+                    "scorers": {
+                        "monitor": {"mode": "${run.mode}", "threshold": threshold},
+                        "composite": {"mode": "${run.mode}", "scorers": ["${scorers.monitor}"]},
+                    },
+                }
+            )
+            return create_fingerprint(config, {"scorers": method})
+
+        recursive = "config:dict[hash|exclude_recursive(mode)]"
+        assert fingerprint("honest", recursive) == fingerprint("attack", recursive)
+        assert fingerprint("honest", recursive) != fingerprint("honest", recursive, threshold=2)
+
+        # The shallow transform does not reach the embedded copy
+        shallow = "config:dict[hash|exclude(mode)]"
+        assert fingerprint("honest", shallow) != fingerprint("attack", shallow)
 
 
 class TestNonDefaultAttributes:
