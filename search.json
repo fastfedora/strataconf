@@ -1,0 +1,466 @@
+[
+  {
+    "objectID": "reference/index.html",
+    "href": "reference/index.html",
+    "title": "Reference",
+    "section": "",
+    "text": "Module\nDescription\n\n\n\n\nstrataconf\nConfig, parsers, decorators, resolvers, fingerprinting and helpers\n\n\nstrataconf.utils\nUtilities for imports, type coercion and filesystem resources",
+    "crumbs": [
+      "Reference"
+    ]
+  },
+  {
+    "objectID": "reference/utils.html",
+    "href": "reference/utils.html",
+    "title": "strataconf.utils",
+    "section": "",
+    "text": "ResourcePath\nA resource path is a path to a resource in the filesystem or a package.\n\nSource\n\ntype ResourcePath = str | Path\n\n\nfind_resource\nFinds the path to a resource that exists in one of the given directories. If the resource is an absolute file path or a package resource path, it is returned as is.\n\nSource\n\ndef find_resource(path: ResourcePath, dirs: list[str] | list[Path]) -&gt; ResourcePath\n\npath ResourcePath\n\nThe resource path to find.\n\ndirs list[str] | list[Path]\n\nList of directories to search.\n\n\n\nReturns\nPath to the found resource; otherwise raises a FileNotFoundError.\n\n\nRaises\n\nFileNotFoundError: If the resource is not found in any of the given directories.\n\n\n\n\nimport_symbol\nImport a symbol from a given import path (e.g., a fully-qualified class name).\n\nSource\n\ndef import_symbol(import_path: str) -&gt; Any\n\nimport_path str\n\nThe import path to import the symbol from.\n\n\n\nReturns\nThe imported symbol.\n\n\n\nto_type\nConvert a value to a target type, handling collections with complex types.\nValue can be a mapping of properties used to construct a class, a collection of mappings (e.g., a list, dict, set, or tuple), an already constructed class, or a primitive value.\nThe target type can be a class, a collection type, or a primitive type.\n\nSource\n\ndef to_type(value: Any, target_type: TypeExpression) -&gt; Any\n\nvalue Any\n\nThe value to convert\n\ntarget_type TypeExpression\n\nThe type to convert the value to\n\n\n\nReturns\nThe value converted to the target type.",
+    "crumbs": [
+      "Reference",
+      "strataconf.utils"
+    ]
+  },
+  {
+    "objectID": "guide/programmatic-usage.html",
+    "href": "guide/programmatic-usage.html",
+    "title": "Programmatic Usage",
+    "section": "",
+    "text": "An empty configuration can be constructed using Config:\nfrom strataconf import Config\n\nconfig = Config(default_config_package=\"my_package/configs\")\nIf default_config_package is passed in, it will be used to resolve relative package paths. See Package Paths for details.\nSettings can be retrieved from the configuration system using get(path) by passing in a dot-separated path to the property, while has(path) checks whether a property exists before retrieving it:\nif config.has(\"server.port\"):\n    port = config.get(\"server.port\")\nSettings can be added into the defaults, config or overrides layer using native Python dict or OmegaConf DictConfig objects:\nvalues = {\n  \"server\": {\n    \"port\": 9000\n  }\n}\n\nconfig.add_defaults(values)\nconfig.add_config(values)\nconfig.add_overrides(values)\nAlternatively, settings can be loaded directly from YAML files into these layers:\nconfig.load_defaults(\"configs/defaults.yaml\")\nconfig.load_config(\"configs/config.yaml\")\nconfig.load_overrides(\"configs/overrides.yaml\")\nTwo special parsers return DictConfig objects, whose return values can then be added to any layer:\n# Extract the field defaults of a settings class\nsetting_config = ConfigFieldParser.parse(MySettings, key=\"setting\")\nconfig.add_defaults(setting_config)\n\n# Parse command-line arguments defined in `args.yaml` in the current working directory\nargs_config = ConfigArgsParser.parse(config=config, spec=\"args.yaml\", key=\"cli\")\nconfig.add_overrides(args_config)\nTracking which configuration properties are actually used can be enabled with track_usage() and retrieved with get_usage().\nTo help with debugging, the configuration system provides two methods which return the configuration as a YAML representation:\n\nto_yaml(): the raw configuration formatted as a YAML string.\nresolved_to_yaml(): the configuration with all expressions resolved formatted as a YAML string.\n\nFinally, stats on how many properties are stored in each layer can be retrieved via stats(), and a clone of the config can be created using clone().",
+    "crumbs": [
+      "User Guide",
+      "Programmatic API",
+      "Programmatic Usage"
+    ]
+  },
+  {
+    "objectID": "guide/basics/resolvers.html",
+    "href": "guide/basics/resolvers.html",
+    "title": "Resolvers",
+    "section": "",
+    "text": "Resolvers can be used for extended access to configuration values or to access values outside of the configuration.\nExpressions with resolvers take the form ${resolver:parameter,default_value}.\nFor instance, ${env:PORT,8080} calls the env resolver to retrieve the value of the PORT environment variable. If the return value is empty, then the value of 8080 is used instead.\nParameters to resolvers can also be expressions.\nFor instance, ${decode:${env:LIMIT},10} would look up the environment variable LIMIT and, if it looks like an integer, convert it to an integer. If LIMIT was not set in the environment, then the value 10 would be decoded into an integer instead.\nA list of supported resolvers is below. Built-in namedspaced resolvers (e.g., oc.deprecated) from OmegaConf are also supported.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Resolvers"
+    ]
+  },
+  {
+    "objectID": "guide/basics/resolvers.html#decode",
+    "href": "guide/basics/resolvers.html#decode",
+    "title": "Resolvers",
+    "section": "decode",
+    "text": "decode\nResolves the parameter as an expression and coerces it to the datatype it appears to be.\nFor instance, ${decode:10} returns the integer 10, as does ${decode:${server.port}} if server.port contains the string \"10\".\nRecognized data types include bool, int, float, bytes, dict and list, e.g., \"true\", \"1\", \"1e-3\", b\"123\", \"{a: b}\" and \"[a, b, c]\", with null being decoded as None.\nNote: The YAML parser already coerces values that follow certain patterns, so decode is mainly useful for decoding values from other resolvers, or those explicitly stored as strings within a configuration file.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Resolvers"
+    ]
+  },
+  {
+    "objectID": "guide/basics/resolvers.html#env",
+    "href": "guide/basics/resolvers.html#env",
+    "title": "Resolvers",
+    "section": "env",
+    "text": "env\nReturns the value of an environment variable, or a default value if the variable is not set.\nFor instance, ${env:PORT} returns the value of the PORT environment variable and ${env:PORT,8080} does the same, but returns the value 8080 if PORT is not set in the environment.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Resolvers"
+    ]
+  },
+  {
+    "objectID": "guide/basics/resolvers.html#exec",
+    "href": "guide/basics/resolvers.html#exec",
+    "title": "Resolvers",
+    "section": "exec",
+    "text": "exec\nExecutes a shell command and returns the output, or None if the command fails.\nFor instance, a configuration might use this to record the current git revision in its build info:\nbuild_info:\n  git_revision: ${exec:git rev-parse HEAD}\nNote: Because it runs arbitrary shell commands, exec is not registered by default. A project that needs it must opt in. See Registering Resolvers.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Resolvers"
+    ]
+  },
+  {
+    "objectID": "guide/basics/resolvers.html#import",
+    "href": "guide/basics/resolvers.html#import",
+    "title": "Resolvers",
+    "section": "import",
+    "text": "import\nImports a symbol from a Python package.\nFor instance, a configuration might use this to record the current package version in its build info:\nbuild_info:\n  version: ${import:my_package.__version__}\nThis can also be used to import objects such as shared singletons, for functions or constructors that need a reference to them.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Resolvers"
+    ]
+  },
+  {
+    "objectID": "guide/basics/resolvers.html#keys",
+    "href": "guide/basics/resolvers.html#keys",
+    "title": "Resolvers",
+    "section": "keys",
+    "text": "keys\nReturns a list of the keys for the mapping at the specified configuration path.\nFor instance, ${keys:plugins.options} returns a list of the keys at the configuration path plugins.options.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Resolvers"
+    ]
+  },
+  {
+    "objectID": "guide/basics/resolvers.html#select",
+    "href": "guide/basics/resolvers.html#select",
+    "title": "Resolvers",
+    "section": "select",
+    "text": "select\nSelects a value from the configuration with the ability to provide a default value if the value is not set.\nFor instance, ${select:server.port,8080} resolves to the value at server.port in the configuration, or 8080 if that value is not set.\nIt can also be used to resolve configuration paths which contain colons that make them appear to be custom resolvers. For instance, it is possible to use a colon as part of a mapping key within YAML:\noptions:\n  \"currency:usd\": \"$\"\nHowever, the expression ${options.currency:usd} will be parsed as passing the usd parameter to the options.currency resolver. To retrieve this value, ${select:\"options.currency:usd\"} can be used instead.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Resolvers"
+    ]
+  },
+  {
+    "objectID": "guide/basics/resolvers.html#registering-resolvers",
+    "href": "guide/basics/resolvers.html#registering-resolvers",
+    "title": "Resolvers",
+    "section": "Registering Resolvers",
+    "text": "Registering Resolvers\nThe decode, env, import, keys and select resolvers are registered automatically, as are the built-in namedspaced resolvers (e.g., oc.deprecated) from OmegaConf.\nA project can register its own resolvers, or opt into ones that are not enabled by default, with register_resolver:\nfrom strataconf import exec_resolver, register_resolver\n\nregister_resolver(\"exec\", exec_resolver)             # opt into the built-in exec resolver\nregister_resolver(\"slugify\", my_slugify_function)    # register a custom resolver\nA resolver can be removed again with clear_resolver(\"exec\"). Resolvers are registered globally with OmegaConf, so registering one makes it available to every configuration in the process.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Resolvers"
+    ]
+  },
+  {
+    "objectID": "guide/basics/expressions.html",
+    "href": "guide/basics/expressions.html",
+    "title": "Expressions",
+    "section": "",
+    "text": "Expressions can be used to reference other configuration parameters or to call resolvers to get the values of environment variables, imported symbols, command execution results and more.\nTo return the value of other configuration parameters, use the dotted path to the parameter within the ${ and } delimiters.\nFor example, in the configuration below, calling config.get(\"url\") will automatically resolve the expression and return http://localhost:8080:\nserver:\n  host: localhost\n  port: 8080\n\nurl: \"http://${server.host}:${server.port}\"\nResolved values do not have to be simple scalars and all nested and recursive expressions are resolved.\nFor instance, the expression ${server} resolves to the mapping {\"host\": \"localhost\", \"port\": 8080}, while ${url} recursively resolves ${server.host} and ${server.port} to return http://localhost:8080.\nWhen a configuration uses a special key like _target_ to instantiate an object, the expression will resolve to the return value of the function call or constructor (see Object Instantiation).\nNote: At present, return values are not cached, so when instantiating objects via classes or functions, multiple calls to config.get or resolving multiple expressions within a file may return different instances. This behavior should not, however, be relied upon, as caching may be introduced as the default behavior in the future.\nExpressions can also call resolvers to access values beyond the configuration. See Resolvers for the list of supported resolvers and how to register your own.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Expressions"
+    ]
+  },
+  {
+    "objectID": "guide/features/cli-argument-parsing.html",
+    "href": "guide/features/cli-argument-parsing.html",
+    "title": "CLI Argument Parsing",
+    "section": "",
+    "text": "The configuration system supports parsing command-line interface (CLI) arguments into commands, arguments and options using the format:\nWhere:\nCommand-line arguments are defined as an argsparse spec in a YAML file (e.g., args.yaml). ConfigArgsParser reads this spec, resolves help and default expressions against the Config it is given and returns a DictConfig.\nThe values of the DictConfig are set based on the config key for each argument or option, with the command stored under the path &lt;key&gt;.command (where key is passed into ConfigArgsParser and defaults to None). This DictConfig can then be added to the override layer of the configuration using add_overrides.\nArguments and options automatically:\nIf the command contains an argument or option that is invalid, or does not contain a required argument or option, a short usage line is printed with an error message.\nIf -h or --help is passed, the complete help for the current command will be displayed, with the epilog from the arguments configuration for that command appended at the end. The epilog can be used to include examples or other text which further clarifies the command.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "CLI Argument Parsing"
+    ]
+  },
+  {
+    "objectID": "guide/features/cli-argument-parsing.html#argument-spec",
+    "href": "guide/features/cli-argument-parsing.html#argument-spec",
+    "title": "CLI Argument Parsing",
+    "section": "Argument Spec",
+    "text": "Argument Spec\nThe top-level spec declares a default_command, global_options (flags accepted before or after any command), and commands, with the latter usually split into per-command files via includes:\n# args.yaml\nincludes:\n  - commands/run.yaml\n\ncli:\n  default_command: run\n  global_options:\n    verbose:\n      short_name: v\n      type: bool\n      action: store_true\n      help: \"Enable verbose logging\"\n      config: logging.verbose\nEach command declares positional arguments and named options. This run command exercises the full grammar:\n# commands/run.yaml\ncli:\n  commands:\n    run:\n      description: Run the application server.\n      epilog: |\n        Examples:\n          myapp run ./app.yaml\n          myapp run ./app.yaml --host 0.0.0.0 --port 8080 --workers 4 --reload\n\n      arguments:                 # positional, in declaration order (always required when defined)\n        config_file:\n          type: str\n          help: \"Path to the app config file\"\n          config: run.config_file\n\n      options:                   # named flags\n        host:\n          type: str\n          default: localhost\n          help: \"Interface to bind (default: ${server.host})\"\n          config: server.host\n\n        port:\n          short_name: p          # also accepts -p\n          type: int\n          default: 8080\n          help: \"Port to listen on\"\n          config: server.port\n\n        workers:\n          type: int\n          required: true         # options are optional unless required\n          help: \"Number of worker processes\"\n          config: server.workers\n\n        log-level:\n          type: str\n          choices: [debug, info, warning, error]\n          default: info\n          help: \"Logging verbosity\"\n          config: logging.level\n\n        reload:\n          type: bool\n          action: store_true     # boolean flag; consumes no value\n          help: \"Restart workers when files change\"\n          config: server.reload\nThe argument parser reads the YAML spec file and uses it to parse the command and its arguments and options. The parsed values are then saved to the configuration at the path specified by the config key for each argument or option.\nFor example, given this code:\nfrom .global_config import config\n\nargs_config = ConfigArgsParser.parse(config=config, spec=\"args.yaml\", key=\"cli\")\nconfig.add_overrides(args_config)\nRunning myapp run ./app.yaml -p 9000 --reload would:\n\nStore the resolved comment name at cli.command (the key you passed to parse).\nStore the positional ./app.yaml argument at run.config_file.\nStore the option flags -p 9000 and --reload at server.port and server.reload, respectively.\nStore the default values defined for the option flags host and log-level (i.e., localhost and info) into server.host and logging.level, respectively.\n\nThese values would then all be added into the overrides layer, overriding all other values of the configuration.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "CLI Argument Parsing"
+    ]
+  },
+  {
+    "objectID": "guide/features/cli-argument-parsing.html#argument-grammar",
+    "href": "guide/features/cli-argument-parsing.html#argument-grammar",
+    "title": "CLI Argument Parsing",
+    "section": "Argument Grammar",
+    "text": "Argument Grammar\nEach entry under arguments (positional) or options / global_options (named flags) accepts:\n\nconfig: dot-path where the parsed value is written (omit it and the value is parsed but not stored)\ntype: str (default), int, float, bool, or a fully-qualified type path (resolved via the import machinery)\nhelp: help text; may contain ${...} expressions resolved against the provided config.\ndefault: value used when the flag is absent\nchoices: list of allowed values\naction: an argparse action such as store_true / store_false (boolean flags consume no value)\nrequired: whether the option is required (options only; positionals are always required)\nshort_name: a single-character alias, e.g., p → -p (options only)\n\nEach command entry (a value under commands) accepts:\n\ndescription: the command’s full help text, shown in &lt;command&gt; --help\nhelp: a one-line summary shown in the parent command listing (falls back to description)\nepilog: text appended after the help, e.g., usage examples\narguments: positional arguments (a mapping of name to the argument grammar above)\noptions: named flags (a mapping of name to the argument grammar above)\ncommands: nested subcommands, one level deep; each value is itself a command entry\ndefault_command: the subcommand injected when the user omits it (only meaningful alongside commands)\n\nThe resolved command is written to {key}.command (subcommands as command:subcommand).\nWhen not using commands, set the default_command to default and define your arguments and options under cli.commands.default.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "CLI Argument Parsing"
+    ]
+  },
+  {
+    "objectID": "guide/features/fingerprinting.html",
+    "href": "guide/features/fingerprinting.html",
+    "title": "Fingerprinting",
+    "section": "",
+    "text": "A fingerprint uniquely identifies a specific configuration, so you can detect whether anything significant changed between runs or to define configuration-specific parameters (e.g., in AI Control research, suspiciousness threshold values may vary depending on the configuration used to calculate them).\nA fingerprint is built from a specification that mirrors the config’s key structure, with leaf values naming an encoding method for the value at that path. A fingerprint can be defined for the entire configuration, or only a subset. By convention the spec lives at config.fingerprint.\nFor instance, this spec:\nMay result in a fingerprint that looks something like:\nFingerprints can be generated with create_fingerprint by passing in a configuration and a spec, where the spec can be a Mapping or a string pointing to a path in the configuration to load the Mapping from. By default the spec is read from config.fingerprint.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Fingerprinting"
+    ]
+  },
+  {
+    "objectID": "guide/features/fingerprinting.html#encoding-methods",
+    "href": "guide/features/fingerprinting.html#encoding-methods",
+    "title": "Fingerprinting",
+    "section": "Encoding Methods",
+    "text": "Encoding Methods\nThe specification mirrors the shape of the merged configuration: nested mappings recurse while leaf values name an encoding method for the config value at that path.\nRegular encoding methods include:\n\nhash\nA stable hash of the value.\nvalue\nFor built-ins (scalars, dicts, lists, etc.), the value is used as-is; otherwise its repr representation is used.\nset-attrs-dict\nFor dataclasses and Pydantic models, a dict of only the attributes that differ from the defaults; otherwise raises a TypeError.\nnone\nOmit this part of the configuration (useful when overriding a default spec).\n\nCollection encoding methods can be applied to sequences or mappings:\n\nlist[method]\nFingerprint each list element with one of the methods listed above.\ndict[method]\nFingerprint the value in each mapping entry with one of the methods listed above.\n\nFinally, a fingerprint method can be prefixed with config: to indicate that the value should be retrieved from the configuration without instantiating (e.g., use the raw configuration). This can be helpful for fingerprinting functions or classes that require creating a fingerprint to be constructed, thus avoiding circular dependencies.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Fingerprinting"
+    ]
+  },
+  {
+    "objectID": "guide/features/fingerprinting.html#transforms",
+    "href": "guide/features/fingerprinting.html#transforms",
+    "title": "Fingerprinting",
+    "section": "Transforms",
+    "text": "Transforms\nValues can be transformed before being encoded using the form method|transform (e.g., value|minor_version, dict[value|major_version], hash|exclude(mode)).\n\nVersion Transforms\nVersion transforms can be used to truncate a version string so that non-breaking releases do not change the fingerprint. If a value is a sequence, the transform will be applied to every element in the sequence; if the value is a mapping, the transform will be applied to the value of each entry in the mapping.\nVersion transforms include:\n\nrelease_version\nThe release segments only, dropping any pre-release, dev or local metadata (0.8.2.dev63+g1a2b3c → 0.8.2).\nminor_version\nThe major.minor prefix (0.9.3 → 0.9 or 3.4.1 → 3.4).\nmajor_version\nThe major prefix (16.0.0 → 16). This raises a ValueError for 0.x versions, since every 0.x release would collapse to 0 and match unrelated releases.\n\n\n\nExclude Transforms\nExclude transforms drop keys from a mapping, so that settings which should not affect the fingerprint can stay in the configuration. Multiple keys are separated by commas (e.g., exclude(mode, verbose)).\nExclude transforms include:\n\nexclude(key, ...)\nDrop the keys from the top level of the mapping only.\nexclude_recursive(key, ...)\nDrop the keys from every level, including in mappings inside lists.\n\nFor instance, this spec ignores the mode setting of each scorer, as well as any mode setting nested within the tools:\nconfig:\n  fingerprint:\n    scorers: config:dict[hash|exclude(mode)]\n    tools: config:hash|exclude_recursive(mode)\nThe top level is the top of whatever value the transform is given. Inside dict[...], that is the value of each entry, not the mapping that contains the entries. For this configuration:\noptions:\n  a:\n    x: 1\n  b:\n    a: 2\n    y: 3\nEach spec for options gives this result:\n# value|exclude(a)\noptions: {b: {a: 2, y: 3}}\n\n# value|exclude_recursive(a)\noptions: {b: {y: 3}}\n\n# dict[value|exclude(a)] or dict[value|exclude_recursive(a)]\noptions: {a: {x: 1}, b: {y: 3}}\nKeys that are not present are ignored. Neither transform looks inside instantiated objects; use the config: prefix or set-attrs-dict to fingerprint these as mappings instead.\n\n\n\n\n\n\nWarning\n\n\n\nUse exclude unless the key is nested. exclude_recursive drops every key with a matching name, so a nested setting added later with the same name will be ignored too.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Fingerprinting"
+    ]
+  },
+  {
+    "objectID": "guide/features/fingerprinting.html#named-fingerprints",
+    "href": "guide/features/fingerprinting.html#named-fingerprints",
+    "title": "Fingerprinting",
+    "section": "Named Fingerprints",
+    "text": "Named Fingerprints\nFingerprints for different configurations can be stored under a key like fingerprints that maps unique names to fingerprints.\nFor instance:\n# fingerprints.yaml (loaded as part of your config, e.g., via `includes`)\nfingerprints:\n  gpt-4o_factored-task-prompts:\n    model:\n      name: openai/gpt-4o\n    prompts:\n      system: a6d75ef920b9785a2a94469c030926e7b62cbc6e111801db909bd30a113cb972\n    build_info:\n      version: \"1.4\"\n\n  sonnet-4-5_factored-task-prompts:\n    model:\n      name: anthropic/claude-sonnet-4-5\n    prompts:\n      system: a6d75ef920b9785a2a94469c030926e7b62cbc6e111801db909bd30a113cb972\n    build_info:\n      version: \"1.4\"\nThese fingerprints can then be searched to identify the fingerprint that matches the current configuration using current_fingerprint:\nfrom strataconf import current_fingerprint\n\n# e.g., returns \"sonnet-4-5_factored-task-prompts\", or None if nothing matches\nname = current_fingerprint(\n  config=config,                    # the current configuration\n  fingerprints_key=\"fingerprints\",  # defaults to `fingerprints`\n  spec=\"config.fingerprint\"         # defaults to `config.fingerprint`; can be a string or dict\n)\nThe name makes it easy to identify the current configuration and reference it from elsewhere. It is completely arbitrary; though best practice is to identify the parts of the fingerprint that are expected to change between different configurations and use these in the fingerprint name.\nNames allow you to tie configuration-specific values to a fingerprint name and resolve them for the current configuration. For example, config.get(f\"thresholds.{fingerprint_name}\") would return threshold values tied to the current configuration or None if the critical values defined by the fingerprint had been overridden such that no match could be found.\nThe current fingerprint is the first fingerprint defined under the fingerprints key that matches the fingerprint of the current configuration, where a match occurs when all of the shared keys are the same.\nMore specifically, the current fingerprint is resolved via this process:\n\nCreate a fingerprint for the current configuration using the fingerprint spec.\nRetrieve an ordered mapping of fingerprints under the fingerprints key.\nFor each entry, compare the shared keys between the entry and the current fingerprint.\nReturn the name of the first entry whose shared keys all match the current fingerprint.\n\nWhen the logging mode is set to debug, information on why each fingerprint did not match is logged. This can be helpful for identifying configuration changes that are causing fingerprint mismatches.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Fingerprinting"
+    ]
+  },
+  {
+    "objectID": "guide/features/defaults-decorator.html",
+    "href": "guide/features/defaults-decorator.html",
+    "title": "Defaults Decorator",
+    "section": "",
+    "text": "The config_defaults decorator fills a function’s parameters from the configuration. This allows existing code to easily be converted to be configurable by the configuration system without changing how the function is called.\nTo use, add the decorator to a function and pass in a configuration path to use to override the default parameters for calls to that function. Each key underneath that configuration path is used to override the parameter with the same name in the function call.\nFor instance, if the decorator @config_defaults(\"client\") is used on a function that takes port as a parameter, then its default value will be retrieved from client.port in the configuration.\nThe configuration to read from must be passed either to the decorator as the second parameter or passed to the function itself using a parameter named config.\nParameters passed to the function call override any defaults from the configuration, including when the value passed for a parameter is None. Parameters without keys in the configuration fall through to any defaults defined in the code.\nFor instance, given this decorated create_client function:\nand this configuration:\nthe decorator resolves the arguments as follows:\nIn this example, host and port are read from the config, while timeout is not configured and so falls back to the function’s own default of 30. Passing port=8443 overrides the configured value, and passing port=None explicitly opts out of it, leaving port as None.\nThe Config instance is bound to the function when the config parameter is passed into the config_defaults decorator (i.e., when the function is defined). This means the configuration must be fully loaded before the function is called. To work with a configuration that is built later or that varies per run, pass a callable that returns the active configuration instead:",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Defaults Decorator"
+    ]
+  },
+  {
+    "objectID": "guide/features/defaults-decorator.html#reading-config-from-a-parameter",
+    "href": "guide/features/defaults-decorator.html#reading-config-from-a-parameter",
+    "title": "Defaults Decorator",
+    "section": "Reading Config From a Parameter",
+    "text": "Reading Config From a Parameter\nIf you would rather resolve the configuration entirely at call time, omit the config argument and give the function a config parameter. The decorator reads the configuration from that argument on each call, and does nothing when it is None:\n@config_defaults(\"client\")\ndef create_client(config: Config, host: str, port: int, timeout: int = 30):\n    ...\n\ncreate_client(config=config)    # host and port filled from config\nThis composes with Object Instantiation’s config injection: a component built via _target_ receives the active Config in its config parameter, and config_defaults reads its defaults from that same configuration.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Defaults Decorator"
+    ]
+  },
+  {
+    "objectID": "guide/features/defaults-decorator.html#complex-types",
+    "href": "guide/features/defaults-decorator.html#complex-types",
+    "title": "Defaults Decorator",
+    "section": "Complex Types",
+    "text": "Complex Types\nWhen a parameter is annotated with a class and its config value is a mapping, the mapping is instantiated into that type using the same coercion as Object Instantiation, including nested _target_ construction.\n@config_defaults(\"server\", config)\ndef start_server(tls: TlsSettings):\n    ...\nserver:\n  tls:\n    cert: /etc/certs/app.pem\n    key: /etc/certs/app.key\nCalling start_server() builds a TlsSettings instance from the tls mapping and passes it in.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Defaults Decorator"
+    ]
+  },
+  {
+    "objectID": "guide/features/defaults-decorator.html#transformers",
+    "href": "guide/features/defaults-decorator.html#transformers",
+    "title": "Defaults Decorator",
+    "section": "Transformers",
+    "text": "Transformers\nTo convert a config value before it reaches the function, pass a transformers mapping from parameter name to a function that takes the config value and returns the transformed value. A transformer takes precedence over type-based instantiation.\nfrom datetime import timedelta\n\n@config_defaults(\n    \"cache\",\n    config,\n    transformers={\"ttl\": lambda seconds: timedelta(seconds=seconds)},\n)\ndef build_cache(ttl: timedelta):\n    ...\ncache:\n  ttl: 3600\nHere ttl is stored as a plain number of seconds in the configuration and converted to a timedelta before build_cache receives it.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Defaults Decorator"
+    ]
+  },
+  {
+    "objectID": "guide/features/object-instantiation.html",
+    "href": "guide/features/object-instantiation.html",
+    "title": "Object Instantiation",
+    "section": "",
+    "text": "The configuration system supports constructing objects and calling factory functions to generate the values returned by specific configuration paths. This can be used to retrieve fully-configured instances of classes and functions from the configuration that are immediately ready to be used.\nNote: At present, return values are not cached, so multiple calls to config.get or resolving multiple expressions within a file may return different instances. This behavior should not, however, be relied upon, as caching may be introduced as the default behavior in the future.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Object Instantiation"
+    ]
+  },
+  {
+    "objectID": "guide/features/object-instantiation.html#object-construction",
+    "href": "guide/features/object-instantiation.html#object-construction",
+    "title": "Object Instantiation",
+    "section": "Object Construction",
+    "text": "Object Construction\nThe configuration can construct attrs classes, dataclasses and Pydantic models.\nTo construct an object, add the _target_ key to a mapping whose value is the fully-qualified class name. The remaining keys in that mapping will be set as attributes on the constructed object with values coerced to match the type of each attribute. Attributes too complex to be coerced can use a nested mapping with its own _target_ key. All nested values will be resolved before constructing the parent value.\nFor instance, database returns an instantiated DatabaseConfig object via this configuration:\ndatabase:\n  _target_: my_package.db.DatabaseConfig\n  url: ${env:DATABASE_URL}\n  pool_size: 20\ndb = config.get(\"database\")   # a DatabaseConfig instance\nIn this case, all of the keys except _target_ are set on the instantiated DatabaseConfig object. Only attributes you want configurable need to be specified; all others will use their default values.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Object Instantiation"
+    ]
+  },
+  {
+    "objectID": "guide/features/object-instantiation.html#factory-functions",
+    "href": "guide/features/object-instantiation.html#factory-functions",
+    "title": "Object Instantiation",
+    "section": "Factory Functions",
+    "text": "Factory Functions\nThe configuration can also call factory functions to resolve the value for a configuration path.\nTo resolve a value via a factory function, add the _target_ key to a mapping whose value is the fully-qualified import name of the function. The remaining keys in that mapping will be passed as keyword parameters to the function with values coerced to match the type of each parameter. Parameters too complex to be coerced can use a nested mapping with its own _target_ key. All nested values will be resolved before the factory function is called.\nFor instance, the cache path is defined to return a configured cache when config.get(\"cache\") is called:\ncache:\n  _target_: my_package.cache.build_cache\n  backend: ${services.backend}\n  database:\n    url: ${env:DATABASE_URL}\n    pool_size: 20\n  ttl: 3600\nIn this case, build_cache is called with three named parameters:\n\nbackend, whose value is resolved from services.backend elsewhere in the config.\ndatabase, whose mapping will be coerced into a DatabaseConfig instance with its url set to the environment variable DATABASE_URL and its pool_size set to 20.\nttl, whose value will be set to the integer 3600.\n\nIf build_cache takes a parameter whose type is Config, it will also be passed, even though it doesn’t appear in the YAML above; see Config Injection below. The value returned will be whatever the function produces.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Object Instantiation"
+    ]
+  },
+  {
+    "objectID": "guide/features/object-instantiation.html#config-injection",
+    "href": "guide/features/object-instantiation.html#config-injection",
+    "title": "Object Instantiation",
+    "section": "Config Injection",
+    "text": "Config Injection\nFactory functions and classes frequently need access to the configuration itself, e.g., for a factory that reads other settings from the config. Because referring to the configuration within the configuration itself can cause issues when fingerprinting or exporting the configuration, any _target_ parameter annotated with the Config type is automatically injected with the active configuration, so it does not need to be (and generally should not be) set in the YAML.\nFor instance, if the build_cache factory declares a config: Config parameter:\nfrom strataconf import Config\n\ndef build_cache(config: Config, backend: str, database: DatabaseConfig, ttl: int):\n    ...\nNothing sets config in the YAML below; the config system supplies it when the factory is instantiated:\ncache:\n  _target_: my_package.cache.build_cache\n  backend: redis\n  database: ${database}\n  ttl: 3600\nAn explicitly-provided value always takes precedence over injection, so you can still pass a specific Config in the rare case you need to. Because injected parameters are not written in the YAML, they are also excluded from the configuration fingerprint, which avoids circular reference issues when generating hashes of configuration values.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Object Instantiation"
+    ]
+  },
+  {
+    "objectID": "guide/features/usage-tracking.html",
+    "href": "guide/features/usage-tracking.html",
+    "title": "Usage Tracking",
+    "section": "",
+    "text": "The configuration system can keep track of every key that is accessed via config.get and save the retrieved value to a nested dict that can be accessed by calling config.get_usage.\nThe value saved is the value of the configuration key after all expressions are resolved, but before object instantiation has occurred. This creates a representation of the configuration state that can be used to recreate the configuration for a future run.\nUsage tracking is off by default. It can be enabled by calling config.track_usage (which will also clear any existing tracked configuration). Because it records exactly which values a run actually used, it is a convenient way to capture a reproducible snapshot of a configuration—for example, to store alongside a run’s output or in its metadata.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Usage Tracking"
+    ]
+  },
+  {
+    "objectID": "guide/features/class-field-defaults.html",
+    "href": "guide/features/class-field-defaults.html",
+    "title": "Class Field Defaults",
+    "section": "",
+    "text": "The configuration system supports parsing the field defaults from dataclasses and Pydantic models.\nExtract the field defaults of a dataclass or Pydantic model into a DictConfig with ConfigFieldParser. The result is a plain config that can be added as a defaults layer:\nfield_defaults = ConfigFieldParser.parse(MySettings, key=\"setting\")\nconfig.add_defaults(field_defaults)\nThis allows programmatic defaults to be merged into the configuration system so they can be referenced and/or overridden.",
+    "crumbs": [
+      "User Guide",
+      "Features",
+      "Class Field Defaults"
+    ]
+  },
+  {
+    "objectID": "guide/basics/structure.html",
+    "href": "guide/basics/structure.html",
+    "title": "Basic Structure",
+    "section": "",
+    "text": "Configuration files are standard YAML files:\n# config.yaml\nserver:\n  host: localhost\n  port: 8080\n\ndatabase:\n  url: postgres://localhost/app\nCode accesses configuration settings using dot-separated configuration paths.\nFor instance, to get the server port from the above configuration, use config.get(\"server.port\"). To check whether a value exists before retrieving it, use config.has(\"database.url\"), and to fall back to a default when a path is not set, pass it as the second argument, e.g., config.get(\"server.timeout\", 30).",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Basic Structure"
+    ]
+  },
+  {
+    "objectID": "guide/basics/defaults-overrides.html",
+    "href": "guide/basics/defaults-overrides.html",
+    "title": "Defaults & Overrides",
+    "section": "",
+    "text": "The configuration system uses three layers that merge in order of precedence:\n\nDefaults: values that apply across most usages of an application\nConfigs: values that change or extend the defaults to define a runtime scenario\nOverrides: values that define exceptions for a specific run, e.g., via command-line arguments\n\nHigher layers override lower layers, allowing flexible configuration composition.\nEach layer can load values from one of these sources:\n\nFiles\nValues loaded from YAML files via load_&lt;defaults|config|override&gt; methods.\nMappings\nValues added from a dict or DictConfig via add_&lt;defaults|config|override&gt; methods.\nClass Field Defaults\nValues parsed from the field defaults of dataclasses or Pydantic models into a DictConfig, then added as a Mapping. See Class Field Defaults for details.\nCLI Arguments\nValues parsed from command-line arguments and options into a DictConfig, then added as a Mapping. See CLI Argument Parsing for details.\n\nWhile they can be used at any layer, the class field defaults work best when added to the defaults layer, while the CLI arguments work best when added to the overrides layer.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Defaults & Overrides"
+    ]
+  },
+  {
+    "objectID": "guide/basics/includes.html",
+    "href": "guide/basics/includes.html",
+    "title": "Includes",
+    "section": "",
+    "text": "Configurations can be split into multiple files using includes. To include a file, add an includes key with a list of files to include. For instance:\nInclude paths are resolved relative to the file containing them and the .yaml extension is optional.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Includes"
+    ]
+  },
+  {
+    "objectID": "guide/basics/includes.html#package-paths",
+    "href": "guide/basics/includes.html#package-paths",
+    "title": "Includes",
+    "section": "Package Paths",
+    "text": "Package Paths\nWhen distributing configuration files inside an installed Python package, it can be convenient to refer to the files shipped in the distribution. This can be done using package paths.\nA package path can be absolute or relative:\n\nAbsolute path: package://package_name/path/to/file.yaml\nRelative path: package:file.yaml\n\nAbsolute paths are resolved by looking for the path to the file in the named package. Relative paths look for the file relative to the package configured as the default config package. Package names must be the one used to import the package in Python, and not the PyPI package name (e.g., my_package, not my-package). As with regular paths, the .yaml extension can be omitted.\nThe default config package is set when constructing the config:\nconfig = Config(default_config_package=\"my_package/configs\")\nWith that in place, the following includes are equivalent:\nincludes:\n  - package:config\n  - package://my_package/configs/config.yaml\nA relative package: include raises a ValueError if no default_config_package is set; a package-absolute package://... include always resolves.",
+    "crumbs": [
+      "User Guide",
+      "Configuration Basics",
+      "Includes"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "StrataConf",
+    "section": "",
+    "text": "A layered configuration library for Python. StrataConf merges configuration from three layers: defaults, configs and overrides. Each layer can have multiple sources with all sources and layers being maintained independently.\nFeatures include:\n\nIncludes via includes: from files or published packages\nInterpolation via ${...} using configuration paths or resolvers\nObject instantiation via _target_ with typed coercion\nConfiguration of argparse from YAML files to enable command-line overrides\nExtracting field defaults from dataclass/Pydantic classes\nOverriding function parameter defaults via the config_defaults decorator\nTracking actively-used configuration values\nCreating a unique fingerprint of a subset of configuration values\n\nIt is built on OmegaConf, with some changes to streamline usage (e.g., adds resolvers without namespaces). Refer to the OmegaConf docs for the underlying expression grammar.",
+    "crumbs": [
+      "User Guide",
+      "Getting Started",
+      "Welcome"
+    ]
+  },
+  {
+    "objectID": "index.html#welcome",
+    "href": "index.html#welcome",
+    "title": "StrataConf",
+    "section": "",
+    "text": "A layered configuration library for Python. StrataConf merges configuration from three layers: defaults, configs and overrides. Each layer can have multiple sources with all sources and layers being maintained independently.\nFeatures include:\n\nIncludes via includes: from files or published packages\nInterpolation via ${...} using configuration paths or resolvers\nObject instantiation via _target_ with typed coercion\nConfiguration of argparse from YAML files to enable command-line overrides\nExtracting field defaults from dataclass/Pydantic classes\nOverriding function parameter defaults via the config_defaults decorator\nTracking actively-used configuration values\nCreating a unique fingerprint of a subset of configuration values\n\nIt is built on OmegaConf, with some changes to streamline usage (e.g., adds resolvers without namespaces). Refer to the OmegaConf docs for the underlying expression grammar.",
+    "crumbs": [
+      "User Guide",
+      "Getting Started",
+      "Welcome"
+    ]
+  },
+  {
+    "objectID": "index.html#install",
+    "href": "index.html#install",
+    "title": "StrataConf",
+    "section": "Install",
+    "text": "Install\npip install strataconf",
+    "crumbs": [
+      "User Guide",
+      "Getting Started",
+      "Welcome"
+    ]
+  },
+  {
+    "objectID": "index.html#quick-start",
+    "href": "index.html#quick-start",
+    "title": "StrataConf",
+    "section": "Quick Start",
+    "text": "Quick Start\nfrom strataconf import Config\n\nconfig = Config()\nconfig.load_defaults(\"configs/defaults.yaml\")     # base layer\nconfig.load_config(\"configs/config.yaml\")         # main layer, on top of defaults\nconfig.add_overrides({\"server\": {\"port\": 9000}})  # highest-precedence layer\n\nport = config.get(\"server.port\")                  # merged + interpolated value",
+    "crumbs": [
+      "User Guide",
+      "Getting Started",
+      "Welcome"
+    ]
+  },
+  {
+    "objectID": "index.html#learning-more",
+    "href": "index.html#learning-more",
+    "title": "StrataConf",
+    "section": "Learning More",
+    "text": "Learning More\nTo learn the fundamentals, read through the configuration basics:\n\nBasic Structure: How configuration files and dot-separated paths work.\nIncludes: Split configuration across files and published packages.\nExpressions: Reference other values and call resolvers with ${...}.\nResolvers: The built-in resolvers and how to register your own.\nDefaults & Overrides: How the three layers merge.\n\nTo explore the more advanced features, check out:\n\nObject Instantiation: Construct objects and call factory functions via _target_.\nCLI Argument Parsing: Define argparse specs in YAML and map them to configuration paths.\nClass Field Defaults: Seed defaults from dataclasses and Pydantic models.\nDefaults Decorator: Fill a function’s parameters from the configuration.\nUsage Tracking: Capture exactly which values a run used.\nFingerprinting: Uniquely identify a configuration and detect changes between runs.\n\nFor the full programmatic surface, see Programmatic Usage, and for the complete API, see the Reference.",
+    "crumbs": [
+      "User Guide",
+      "Getting Started",
+      "Welcome"
+    ]
+  },
+  {
+    "objectID": "reference/strataconf.html",
+    "href": "reference/strataconf.html",
+    "title": "strataconf",
+    "section": "",
+    "text": "Config\nClass to load and manage configuration data from a YAML file.\nTo retrieve nested values, use a dot-separated key. For instance, config.get('prompts.main') will return the value of the ‘main’ key under the ‘prompts’ key. If the key does not exist, None is returned.\nTo reference other values in the config file using the ${key} syntax. For instance, if the criteria key has the value \"only words\", then the key prompt with the value \"Search for ${criteria}\" resolves to \"Search for only words\".\nIf you want to provide a default value if a key doesn’t exist, use the select resolver within a reference. For instance, ${select:criteria,everything} will resolve to \"everything\" if the criteria key does not exist.\nTo retrieve a value from the environment, use the env resolver within a reference. For instance, ${env:PORT} will return the value of the PORT environment variable.\nTo parse a value into a different type, use the decode resolver within a reference. For instance, ${decode:${env:PORT}} will return the integer 8080 instead of a string when PORT has a value of “8080”.\nTo include other configuration files, use the includes key. For instance, includes: [\"prompts.yaml\"] will include the prompts.yaml file. Include paths can be any of the following:\n\nRelative paths: ../config.yaml or defaults.yaml (relative to current file)\nAbsolute paths: /users/me/my-config.yaml\nPackage-relative: package:defaults.yaml (relative to default_config_package)\nPackage-absolute: package://other_package/configs/file.yaml (import path in other_package)\n\n\nSource\n\nclass Config\n\nMethods\n\n__init__\n\nInitializes a new Config instance.\n\nSource\n\ndef __init__(self, default_config_package: str | None = None) -&gt; None\n\ndefault_config_package str | None\n\nThe default path to configs in a package for package: includes. For example, “myapp/configs” means package:defaults.yaml resolves to the defaults.yaml file in the myapp/configs package directory.\n\n\n\nadd_defaults\n\nAdds defaults to the current config.\n\nSource\n\ndef add_defaults(self, defaults: dict | DictConfig) -&gt; None\n\ndefaults dict | DictConfig\n\nSettings to add to the config at the default layer.\n\n\n\nadd_config\n\nAdds a main configuration to the current config.\n\nSource\n\ndef add_config(self, config: dict | DictConfig) -&gt; None\n\nconfig dict | DictConfig\n\nSettings to add to the config at the main layer.\n\n\n\nadd_overrides\n\nAdds overrides to the current config.\n\nSource\n\ndef add_overrides(self, overrides: dict | DictConfig) -&gt; None\n\noverrides dict | DictConfig\n\nSettings to add to the config at the override layer.\n\n\n\nload_defaults\n\nLoads a default configuration from the given file.\n\nSource\n\ndef load_defaults(self, file: str | Path) -&gt; None\n\nfile str | Path\n\nThe file to load the defaults from.\n\n\n\nload_config\n\nLoads a main configuration from the given file.\n\nSource\n\ndef load_config(self, file: str | Path) -&gt; None\n\nfile str | Path\n\nThe file to load the main configuration from.\n\n\n\nload_overrides\n\nLoads an override configuration from the given file.\n\nSource\n\ndef load_overrides(self, file: str | Path) -&gt; None\n\nfile str | Path\n\nThe file to load the overrides from.\n\n\n\ntrack_usage\n\nEnables tracking which values have been retrieved from the configuration, or resets the tracking dictionary if it is already enabled.\n\nSource\n\ndef track_usage(self) -&gt; None\n\n\n\n\nget_usage\n\nReturns the dictionary of values that have been retrieved from the configuration, or None if usage tracking is not enabled.\n\nSource\n\ndef get_usage(self) -&gt; dict[str, Any] | None\n\n\n\n\nget\n\nRetrieves a value from the configuration using a dot-separated path.\nNote that dicts will be returned as DictConfig objects (which implement MutableMapping) and lists will be returned as ListConfig objects (which implement Sequence). These quack like dicts and lists, but will fail isinstance checks. To return native Python dicts and lists, set native_objects to True.\n\nSource\n\ndef get(\n    self,\n    path: str,\n    default: Any = None,\n    native_objects: bool = False,\n    instantiate: bool = True,\n) -&gt; Any\n\npath str\n\nThe path to the value to retrieve.\n\ndefault Any\n\nThe default value to return if the path does not exist.\n\nnative_objects bool\n\nWhether to return native Python objects for dictionaries and lists.\n\ninstantiate bool\n\nWhether to instantiate objects that have a _target_ key. When instantiating, any parameter annotated with the Config type is auto-injected with this configuration.\n\n\nReturns\nThe value at the path or the default value if not found.\n\nhas\n\nChecks if a key exists in the configuration.\n\nSource\n\ndef has(self, path: str) -&gt; bool\n\npath str\n\nThe path to the value to check.\n\n\nReturns\nTrue if the key exists, False otherwise.\n\nmerge\n\nMerges the given config into the current config.\n\nSource\n\ndef merge(self, other: DictConfig) -&gt; None\n\nother DictConfig\n\nThe config to merge into the current config.\n\n\n\nresolve_expression\n\nResolves a string expression using the current configuration.\n\nSource\n\ndef resolve_expression(self, expression: str) -&gt; Any\n\nexpression str\n\nThe string expression to resolve.\n\n\nReturns\nThe resolved expression.\n\nresolve\n\nResolves an object using the current configuration. Strings will be resolved as expressions. Dictionaries will be recursively resolved. Lists, tuples, and other collections will be resolved element-wise. All other types are returned unchanged.\n\nSource\n\ndef resolve(self, object: Any) -&gt; Any\n\nobject Any\n\nThe object to resolve.\n\n\nReturns\nThe resolved object.\n\nto_yaml\n\nReturns the current config as a YAML string.\n\nSource\n\ndef to_yaml(self) -&gt; str\n\n\n\n\nresolved_to_yaml\n\nReturns the current config as a YAML string, with all expressions resolved.\n\nSource\n\ndef resolved_to_yaml(self) -&gt; str\n\n\n\n\nto_dict_config\n\nConverts an object to a DictConfig.\n\nSource\n\ndef to_dict_config(self, object: dict | DictConfig) -&gt; DictConfig\n\nobject dict | DictConfig\n\nThe object to convert to a DictConfig.\n\n\nReturns\nA DictConfig created from the object.\n\nstats\n\nReturns statistics about the current config.\n\nSource\n\ndef stats(self) -&gt; dict[str, Any]\n\n\n\n\nclone\n\nReturns a deep clone of the configuration.\n\nSource\n\ndef clone(self) -&gt; \"Config\"\n\n\n\nReturns\nA new Config instance with the same defaults, configs, overrides, and settings.\n\n\n\n\n\nConfigArgsParser\nParses CLI arguments from a multi-command YAML spec and maps them to config paths.\nThe YAML spec is expected to have a top-level key (e.g., cli) containing:\n\ndefault_command: The command to use when none is specified on the command line.\nglobal_options: Options (named flags) shared across all commands.\ncommands: A mapping of command names to their descriptions, positional arguments and options.\n\nEach command entry includes a description, optional options (named flags) keys and either optional arguments (positional) or optional commands (subcommands). Only one level of subcommands is supported.\nWhen subocommands are defined using commands, an optional default_command under that entry injects the subcommand when the user omits it (same idea as the top-level default). The dispatch key written to {key}.command is then &lt;command&gt;:&lt;subcommand&gt;.\nFlags from global_options are merged into every command and nested subcommand parser, so they may appear before or after the command and nested subcommand (e.g., tool fingerprint list --verbose), same as for flat commands.\nOptions declared only on the parent that has nested commands (the group’s options: block) are registered only on that parent parser, not on each subcommand parser. These must then be used before the subcommand (e.g., cli fingerprint --scope all list). If a flag should be accepted after the subcommand, duplicate it under each nested command or promote it to global_options.\nFor example:\ncli:\n  default_command: eval\n  global_options:\n    verbose:\n      type: bool\n      action: store_true\n      config: logs.verbose\n  commands:\n    eval:\n      description: Run evaluation\n      arguments:        # positional\n        dataset:\n          type: str\n          config: setting.dataset\n      options:          # named flags\n        eval-mode:\n          type: str\n          config: eval.mode\n    fingerprint:\n      description: Fingerprint tools\n      default_command: current\n      commands:\n        current:\n          description: Show current fingerprint\n          options: {}\n\nSource\n\nclass ConfigArgsParser\n\nMethods\n\nparse\n\nParses any command line arguments using the provided spec and returns a config, where the first non-flag argument is used as the command name, which is stored at {key}.command in the returned config.\n\nSource\n\n@staticmethod\ndef parse(config: Config, spec: str | Path, key: str) -&gt; DictConfig\n\nconfig Config\n\nThe config used to resolve expressions in the spec.\n\nspec str | Path\n\nThe path to a YAML file that contains the argument specification.\n\nkey str\n\nThe key in the argument specification file that contains the spec.\n\n\nReturns\nA DictConfig containing parsed argument values and {key}.command.\n\n__init__\n\nConstructs a new ConfigArgsParser and loads the argument specification from the given YAML file. If key is provided, the specification is loaded from the given key in the config.\n\nSource\n\ndef __init__(\n    self,\n    spec: str | Path = \"args.yaml\",\n    key: str | None = None,\n    config: Config | None = None,\n)\n\nspec str | Path\n\nThe path to a YAML file that contains the argument specification.\n\nkey str | None\n\nThe key in the argument specification file that contains the spec.\n\nconfig Config | None\n\nThe config to use to resolve any expressions in the argument specification.\n\n\n\nparse_args\n\nParses the command name and arguments from sys.argv.\nSelects the command by examining the first positional argument. If it matches a known command name, that command is used. Otherwise default_command is injected so that callers can omit the command name entirely (backward-compatible UX).\nIf the command has subcommands, subsequent arguments are searched for a valid subcommand. If a valid subcommand is found, it is used; otherwise the default_command for that subcommand is injected so that callers can omit the subcommand name entirely.\nThe resolved command name is stored at {key}.command in the returned config if key is provided. Otherwise it is stored at command. The value for subcommands is stored as &lt;command&gt;:&lt;subcommand&gt;.\n\nSource\n\ndef parse_args(self, key: str | None = None) -&gt; DictConfig\n\nkey str | None\n\nThe key in the returned config that the command name will be stored at.\n\n\nReturns\nA DictConfig containing parsed argument values mapped to their config paths.\n\n\n\n\n\nConfigFieldParser\nA class that builds a DictConfig from the defaults of the fields of a class.\nThis parser can extract field information from dataclasses and classes whose members are Pydantic fields, and organize the defaults under a specified key or at the root level.\n\nSource\n\nclass ConfigFieldParser\n\nMethods\n\nparse\n\nParse a class and build a DictConfig from its field defaults.\n\nSource\n\n@staticmethod\ndef parse(type: type, key: str | None = None) -&gt; DictConfig\n\ntype type\n\nThe type to parse (can be a dataclass or class whose members are Pydantic fields)\n\nkey str | None\n\nOptional key to nest the field defaults under. If None, defaults are at root level.\n\n\nReturns\nA DictConfig containing the field defaults\n\n\n\n\n\nclear_resolver\nClear a previously registered resolver.\nLike registration, this affects the global OmegaConf resolver registry for the whole process.\n\nSource\n\ndef clear_resolver(name: str) -&gt; bool\n\nname str\n\nThe name of the resolver to remove, e.g., exec.\n\n\n\nReturns\nTrue if a resolver with that name existed and was removed, otherwise False.\n\n\n\nconfig_defaults\nDecorator that fills the values for parameters that are not passed with the defaults from config.\nThe configuration is taken from the config argument when provided, which can be either a Config instance or a zero-argument callable that returns one (resolved on each call). When config is not provided, it is read from the decorated function’s config parameter instead, which must then be present.\nParameters that are passed as None are not filled with the defaults. If a complex type is defined for a parameter and the config value is a mapping, the type is instantiated using that mapping.\n\nSource\n\ndef config_defaults[T](\n    config_path: str,\n    config: Config | Callable[[], Config] | None = None,\n    *,\n    transformers: dict[str, Callable[[Any], Any]] | None = None,\n) -&gt; Callable[[Callable[..., T]], Callable[..., T]]\n\nconfig_path str\n\nPath in config to get defaults from.\n\nconfig Config | Callable[[], Config] | None\n\nThe configuration to read defaults from, or a callable returning it. When omitted, the decorated function must declare a config parameter that supplies it at call time.\n\ntransformers dict[str, Callable[[Any], Any]] | None\n\nOptional dict mapping param names to transformation functions that take the config value and return the transformed value.\n\n\n\n\nconfirmed_by_user\nPrompt the user for confirmation, returning True when the response matches confirmation_value (case-insensitive). If the confirmation_value is a single letter, the user’s response is truncated to the first character before comparison (e.g., “yes” matches “y”).\nThe prompt is skipped entirely when the configuration already indicates confirmation: either config.auto_confirm is True, or the value at config_path is True.\n\nSource\n\ndef confirmed_by_user(\n    message: str,\n    confirmation_value: str = \"y\",\n    always_value: str | None = None,\n    default: str = \"n\",\n    config: Config | None = None,\n    config_path: str | None = None,\n) -&gt; bool\n\nmessage str\n\nThe prompt to display to the user.\n\nconfirmation_value str\n\nThe value that counts as confirmation (case-insensitive).\n\nalways_value str | None\n\nAn optional value that, when provided, will always return True and set the value at config_path to True in the config to persist the confirmation.\n\ndefault str\n\nThe value assumed when the user presses Enter without typing anything.\n\nconfig Config | None\n\nAn optional Config instance to check for auto-confirmation.\n\nconfig_path str | None\n\nAn optional dot-separated path within config whose boolean value can pre-approve the confirmation.\n\n\n\nReturns\nTrue when the user (or configuration) confirms; False otherwise.\n\n\n\ncreate_fingerprint\nCreates a fingerprint from a configuration using a specification. The spec parameter can be either a fingerprint specification or a config path that points to a fingerprint specification.\nA fingerprint specification is a dictionary that mirrors the hierarchical structure of the config with leaf nodes indicating how to fingerprint the values at that path in the config. Values can be fingerprinted as their actual values or as hashes of their values.\nFor example:\nconfig.fingerprint:\n  models:\n    trusted:\n      name: value\n    untrusted:\n      name: value\n  prompts:\n    setting: hash\n    main_task: hash\n    side_task: hash\nWould use the names of the trusted and untrusted models and the hashed values of the prompts to create a fingerprint, which might look like:\nmodels:\n  trusted:\n    name: openai/gpt-4.1-mini-2025-04-14\n  untrusted:\n    name: anthropic/claude-sonnet-4-5-20250929\nprompts:\n  setting: f931d774bd3db2a7d86b530bb83c2b902243a39a25417c27b3599d9cdbf1ce98\n  main_task: 2d3d8ddf8beae434e00b8c607f622f6b7b1553fa4f9538005739735e31937eab\n  side_task: 6495f607070866967b6bcb6a88961d04d9f5314f998fe45ced71de06262769b2\nFingerprint methods include:\n\nvalue: For built-ins, use the actual value; otherwise, use its repr representation.\nset-attrs-dict: For dataclasses and Pydantic models, use a dictionary of its non-default attributes. For other types, raise a TypeError.\nhash: Use a hash of the value.\nnone: Do not fingerprint the value (used to override parts of a fingerprint specification)\n\nCollection fingerprint methods include:\n\nlist[method]: Fingerprint each item in the list using the specified method.\ndict[method]: Fingerprint each item in the dictionary using the specified method.\n\nA method can be piped through a named transform using the form method|transform (e.g., value|minor_version or dict[value|major_version]). Version transforms truncate a version string to a specified level so that non-breaking bumps do not change the fingerprint. Exclude transforms drop keys that should not affect the fingerprint (e.g., dict[hash|exclude(mode)]).\nFingerprint transforms include:\n\nrelease_version: The release segments only, dropping pre/dev/local metadata (e.g., 0.8.2.dev63+g1a2b3c -&gt; 0.8.2).\nmajor_version: The major prefix (e.g., 16.0.0 -&gt; 16). Raises a ValueError for 0.x versions, since every 0.x release would collapse to 0 and match unrelated releases.\nminor_version: The major.minor prefix (e.g., 0.9.3 -&gt; 0.9).\nexclude(key, ...): Drop the keys from the top level of a mapping. Inside dict[...], this is the top level of each entry’s value.\nexclude_recursive(key, ...): Drop the keys from every level of a mapping or sequence.\n\nFinally, a fingerprint method can be prefixed with config: to indicate that the value should be retrieved from the configuration without instantiating (e.g., use the raw configuration). This can be helpful for fingerprinting functions or classes that require creating a fingerprint to be constructed (e.g., certain scorers), thus avoiding circular dependencies.\n\nSource\n\ndef create_fingerprint(\n    config: Config,\n    spec: str | Mapping[str, Any] = \"config.fingerprint\",\n) -&gt; dict[str, Any]\n\nconfig Config\n\nThe configuration object to fingerprint.\n\nspec str | Mapping[str, Any]\n\nA fingerprint specification or a config path that points to a fingerprint specification. Defaults to config.fingerprint.\n\n\n\nReturns\nA dictionary representing the fingerprint, matching the structure of the fingerprint specification but with leaf values replaced by their fingerprint values from the config.\n\n\n\ncurrent_fingerprint\nReturns the name of the fingerprint that matches the current configuration.\nIterates through the fingerprints stored at fingerprints_key and returns the name of the first fingerprint that matches the current configuration. If no match is found, returns None.\n\nSource\n\ndef current_fingerprint(\n    config: Config,\n    fingerprints_key: str = \"fingerprints\",\n    spec: str | Mapping[str, Any] = \"config.fingerprint\",\n) -&gt; str | None\n\nconfig Config\n\nThe configuration object to check.\n\nfingerprints_key str\n\nA config path to a dictionary mapping fingerprint names to fingerprints. Defaults to “fingerprints”.\n\nspec str | Mapping[str, Any]\n\nA fingerprint specification or a config path that points to a fingerprint specification. Used to generate the current fingerprint. Defaults to config.fingerprint.\n\n\n\nReturns\nThe name of the fingerprint that matches the current configuration, or None if no match is found.\n\n\n\nexec_resolver\nExecutes a shell command and returns the output, or None if the command fails.\n\nSource\n\ndef exec_resolver(command: str) -&gt; str | None\n\ncommand str\n\n\n\n\n\n\nget_config_item_names\nReturn a list of active item names based on the list and include-if keys under the path at list_key in the config. The list key is a comma-separated list or list-like object of item names, and the include-if key is a mapping of item names to conditions that determines if the item is active.\n\nSource\n\ndef get_config_item_names(config: Config, list_key: str) -&gt; list[str]\n\nconfig Config\n\nThe Config instance.\n\nlist_key str\n\nDot path prefix for list and include-if sub-keys.\n\n\n\nExamples\nitems:\nlist: [\"always\", \"conditional\"]\n\ninclude-if:\n    conditional: \"${config.flags.enabled}\"\nThis will return [\"always\"] if config.flags.enabled is False and [\"always\", \"conditional\"] if config.flags.enabled is True.\n\n\n\nget_config_items\nResolve named config items using the list + include-if + options pattern.\n\nSource\n\ndef get_config_items(\n    config: Config,\n    list_key: str,\n    options_key: str | None = None,\n) -&gt; list[Any]\n\nconfig Config\n\nThe Config instance.\n\nlist_key str\n\nDot path prefix for list and include-if sub-keys.\n\noptions_key str | None\n\nDot path prefix for option definitions. Defaults to {list_key}.options when omitted.\n\n\n\nExamples\nitems:\n  list: [\"always\", \"conditional\"]\n\n  include-if:\n    conditional: \"${config.flags.enabled}\"\n\n  options:\n    always:\n      name: \"always\"\n\n    conditional:\n      name: \"conditional\"\nThis will return [{ \"name\": \"always\" }] if config.flags.enabled is False and [{ \"name\": \"always\" }, { \"name\": \"conditional\" }] if config.flags.enabled is True.\n\n\n\nregister_resolver\nRegister a resolver for use in ${name:...} interpolations.\nResolvers are registered globally with OmegaConf, so a resolver registered here is available to every config in the process and all OmegaConf instances, not just a single Config instance.\n\nSource\n\ndef register_resolver(name: str, resolver: Resolver, *, replace: bool = False) -&gt; None\n\nname str\n\nThe name the resolver is invoked by, e.g., env for ${env:...}.\n\nresolver Resolver\n\nThe function that computes the resolved value from the interpolation arguments.\n\nreplace bool\n\nWhether to replace an existing resolver of the same name. When False (the default), an already-registered name is left untouched.",
+    "crumbs": [
+      "Reference",
+      "strataconf"
+    ]
+  }
+]
