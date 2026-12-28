@@ -8,15 +8,15 @@ from pydantic import BaseModel
 from ..config import Config
 from ..utils.format import generate_hash
 from ..utils.typing import get_literal_args
-from ._transforms import FingerprintTransform, apply_transform
+from ._transforms import TRANSFORM_PATTERN, apply_transform
 
 type CollectionType = Literal["list", "dict"]
 type FingerprintMethod = Literal["value", "set-attrs-dict", "hash", "none"]
 
 FINGERPRINT_METHODS = get_literal_args(FingerprintMethod)
 
-# An item method may be piped through a named transform, e.g., `value|minor_version`.
-_TRANSFORM_SUFFIX = r"(?:\|[a-z_]+)?"
+# An item method may be piped through a transform, e.g., `value|minor_version` or `hash|exclude(a)`.
+_TRANSFORM_SUFFIX = rf"(?:\|{TRANSFORM_PATTERN})?"
 _ITEM_METHOD_PATTERN = f"(?:{'|'.join(FINGERPRINT_METHODS)}){_TRANSFORM_SUFFIX}"
 
 _COLLECTION_FINGERPRINT_METHOD_PATTERN = re.compile(
@@ -81,7 +81,8 @@ def create_fingerprint(
 
     A method can be piped through a named transform using the form `method|transform` (e.g.,
     `value|minor_version` or `dict[value|major_version]`). Version transforms truncate a version
-    string to a specified level so that non-breaking bumps do not change the fingerprint.
+    string to a specified level so that non-breaking bumps do not change the fingerprint. Exclude
+    transforms drop keys that should not affect the fingerprint (e.g., `dict[hash|exclude(mode)]`).
 
     Fingerprint transforms include:
 
@@ -90,6 +91,9 @@ def create_fingerprint(
     - `major_version`: The `major` prefix (e.g., `16.0.0` -> `16`). Raises a `ValueError` for `0.x`
         versions, since every `0.x` release would collapse to `0` and match unrelated releases.
     - `minor_version`: The `major.minor` prefix (e.g., `0.9.3` -> `0.9`).
+    - `exclude(key, ...)`: Drop the keys from the top level of a mapping. Inside `dict[...]`, this
+        is the top level of each entry's value.
+    - `exclude_recursive(key, ...)`: Drop the keys from every level of a mapping or sequence.
 
     Finally, a fingerprint method can be prefixed with `config:` to indicate that the value should
     be retrieved from the configuration without instantiating (e.g., use the raw configuration).
@@ -173,7 +177,7 @@ def _fingerprint_by_method(value: Any, method: str) -> Any:
 
 def _parse_fingerprint_method(
     method: str,
-) -> tuple[CollectionType | None, FingerprintMethod, FingerprintTransform | None]:
+) -> tuple[CollectionType | None, FingerprintMethod, str | None]:
     item_method, item_transform = _parse_item_transform(method)
     if item_method in FINGERPRINT_METHODS:
         return None, item_method, item_transform
@@ -194,20 +198,20 @@ def _parse_fingerprint_method(
     return (
         cast(CollectionType, collection_type),
         cast(FingerprintMethod, item_method),
-        cast(FingerprintTransform, item_transform),
+        item_transform,
     )
 
 
-def _parse_item_transform(method: str) -> tuple[FingerprintMethod, FingerprintTransform | None]:
+def _parse_item_transform(method: str) -> tuple[FingerprintMethod, str | None]:
     """Split an item method into its base method and optional `|transform` suffix."""
     item_method, _, item_transform = method.partition("|")
-    return cast(FingerprintMethod, item_method), cast(FingerprintTransform, item_transform) or None
+    return cast(FingerprintMethod, item_method), item_transform or None
 
 
 def _fingerprint_value(
     value: Any,
     method: FingerprintMethod,
-    transform: FingerprintTransform | None = None,
+    transform: str | None = None,
 ) -> Any:
     """
     Fingerprints a value using the specified method, optionally piped through a named transform.
@@ -218,14 +222,14 @@ def _fingerprint_value(
         attributes. For other types, raise a `TypeError`.
     - "hash": Use a hash of the value.
 
-    When a transform is given, it is applied to the fingerprint value, recursing into sequences and
-    mappings. If the method is "hash", the transform is applied to the value before it is hashed.
+    When a transform is given, it is applied to the fingerprint value. If the method is "hash", the
+    transform is applied to the value before it is hashed.
 
     Args:
         value: The value to fingerprint.
         method: The method to use to fingerprint the value. Must be "value", "set-attrs-dict",
             or "hash".
-        transform: An optional named transform to apply (e.g., "minor_version").
+        transform: An optional named transform to apply (e.g., "minor_version" or "exclude(a)").
 
     Returns:
         The fingerprint of the value.
